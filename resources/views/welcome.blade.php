@@ -58,6 +58,16 @@
       font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
     }
     details summary::-webkit-details-marker { display: none; }
+    .leaflet-paneJalanAtas-pane,
+    .leaflet-paneJalanAtas-pane canvas,
+    .leaflet-paneMaskKota-pane,
+    .leaflet-paneMaskKota-pane path,
+    .leaflet-paneZona-pane,
+    .leaflet-paneZona-pane path,
+    .leaflet-paneSungai-pane,
+    .leaflet-paneSungai-pane path {
+      pointer-events: none !important;
+    }
   </style>
 </head>
 <body class="h-screen flex flex-col bg-slate-100 text-slate-800 overflow-hidden antialiased">
@@ -93,7 +103,7 @@
           <span>Admin (CRUD)</span>
         </button>
       </div>
-      <button id="btnLogoutAdmin" onclick="logoutAdmin()" title="Keluar dari sesi Admin" class="hidden items-center gap-1 bg-rose-600 hover:bg-rose-700 border border-rose-400/40 text-white text-xs px-2.5 py-2 rounded-lg font-semibold transition">
+      <button id="btnLogoutAdmin" onclick="bukaModalKonfirmasiLogout()" title="Keluar dari sesi Admin" class="hidden items-center gap-1 bg-rose-600 hover:bg-rose-700 border border-rose-400/40 text-white text-xs px-2.5 py-2 rounded-lg font-semibold transition">
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
         </svg>
@@ -172,6 +182,45 @@
               GeoJSON Banjir
             </a>
           </div>
+
+          <!-- Monitoring Pengungsi Live & Reset Kapasitas Posko -->
+          <div class="pt-2 border-t border-amber-200/70 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold text-[#0b2545] uppercase tracking-wide">Kapasitas Pengungsi (Live)</span>
+              <button type="button" onclick="resetKapasitasTES(0)" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-700 border border-slate-300 text-[10px] font-bold transition" title="Reset seluruh kapasitas terisi Posko TES ke 0">
+                Reset Kapasitas (0)
+              </button>
+            </div>
+            <div id="adminRingkasanEvakuasi" class="bg-slate-50 border border-slate-200 rounded-lg p-2 text-[11px] text-slate-600">
+              Memuat kapasitas Posko TES...
+            </div>
+          </div>
+
+          <!-- Pantauan Kejadian Banjir pada Jalur Evakuasi (Admin) -->
+          <div class="pt-2 border-t border-amber-200/70 space-y-2">
+            <div class="flex items-center justify-between gap-1.5">
+              <span class="text-[11px] font-bold text-rose-800 uppercase tracking-wide">Banjir di Jalur Evakuasi</span>
+              <div class="flex items-center gap-1">
+                <select id="adminRadiusJalur" onchange="muatMonitoringBanjirJalur()" class="px-1.5 py-0.5 bg-white border border-slate-300 rounded text-[10px] font-semibold text-slate-700 outline-none">
+                  <option value="150">Radius 150m</option>
+                  <option value="300" selected>Radius 300m</option>
+                  <option value="500">Radius 500m</option>
+                </select>
+                <button type="button" onclick="muatMonitoringBanjirJalur()" class="px-1.5 py-0.5 rounded bg-[#0e3468] hover:bg-[#09203f] text-white text-[10px] font-bold transition" title="Muat ulang pantauan jalur">↻</button>
+              </div>
+            </div>
+            <div class="flex items-center justify-between text-[10px] text-slate-600">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold">
+                <input type="checkbox" id="adminFilterRuteUtama" onchange="muatMonitoringBanjirJalur()" class="accent-rose-600 w-3 h-3">
+                <span>Hanya Rute Utama</span>
+              </label>
+              <span id="adminBadgeBanjirJalur" class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-bold">Memuat...</span>
+            </div>
+            <div id="adminSummaryBanjirJalur" class="grid grid-cols-3 gap-1.5 text-center"></div>
+            <div id="adminListBanjirJalur" class="max-h-52 overflow-y-auto scroll-slim space-y-1.5 pr-0.5">
+              <div class="text-[11px] text-slate-400">Memuat pantauan kejadian banjir di jalur evakuasi...</div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -185,7 +234,7 @@
           <span class="text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full font-bold">Top 3 DSS</span>
         </div>
         <div class="p-3.5 space-y-2.5">
-          <p class="text-[11px] text-slate-600 leading-relaxed">Pilih titik rawan/awal evakuasi untuk membandingkan <b>3 Alternatif Posko TES</b> berdasarkan jarak &amp; paparan zona banjir:</p>
+          <p class="text-[11px] text-slate-600 leading-relaxed">Pilih titik awal &amp; jumlah orang yang akan dievakuasi (1 perwakilan dapat menginput sekeluarga/rombongan). Kapasitas Posko TES otomatis terupdate &amp; dialihkan jika penuh:</p>
           <div class="flex gap-1.5">
             <select id="selectTitikAwal" onchange="muatRekomendasi(this.value, true)" class="flex-1 min-w-0 px-3 py-2 bg-slate-50 border border-slate-300 focus:border-[#0e3468] focus:ring-2 focus:ring-blue-100 outline-none rounded-lg text-xs font-semibold text-slate-800 transition">
               <option value="">-- Pilih Titik Awal Evakuasi --</option>
@@ -194,6 +243,16 @@
               Terapkan
             </button>
           </div>
+          <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">
+            <label for="inputJumlahOrangDSS" class="text-[11px] font-semibold text-slate-700 whitespace-nowrap">Jumlah Orang:</label>
+            <div class="flex items-center gap-1">
+              <input type="number" id="inputJumlahOrangDSS" min="1" max="500" value="1" onchange="muatRekomendasi(document.getElementById('selectTitikAwal').value, false)" class="w-16 px-2 py-1 bg-white border border-slate-300 rounded text-xs font-bold text-center text-[#0b2545] outline-none focus:border-[#0e3468]">
+              <button type="button" onclick="setJumlahOrangDSS(1)" class="px-1.5 py-1 rounded bg-white hover:bg-slate-200 border border-slate-300 text-[10px] font-bold text-slate-700">1</button>
+              <button type="button" onclick="setJumlahOrangDSS(4)" class="px-1.5 py-1 rounded bg-white hover:bg-slate-200 border border-slate-300 text-[10px] font-bold text-slate-700">4</button>
+              <button type="button" onclick="setJumlahOrangDSS(10)" class="px-1.5 py-1 rounded bg-white hover:bg-slate-200 border border-slate-300 text-[10px] font-bold text-slate-700">10</button>
+            </div>
+          </div>
+          <div id="notifEvakuasiWarga" class="hidden p-2.5 rounded-lg text-[11px] font-semibold"></div>
           <div id="hasilRekomendasi" class="space-y-2"></div>
         </div>
       </div>
@@ -331,19 +390,19 @@
             </div>
           </div>
           <label class="flex items-center justify-between cursor-pointer py-0.5 hover:text-[#0e3468]">
-            <span class="flex items-center"><input type="checkbox" checked onchange="toggleLayer('rute', this.checked)" class="mr-2.5 accent-[#0e3468] w-3.5 h-3.5">Jalur Evakuasi Utama</span>
+            <span class="flex items-center"><input id="chkLayerRute" type="checkbox" checked onchange="toggleLayer('rute', this.checked)" class="mr-2.5 accent-[#0e3468] w-3.5 h-3.5">Jalur Evakuasi Utama</span>
             <span class="w-5 h-1 rounded-full bg-blue-700"></span>
           </label>
           <label class="flex items-center justify-between cursor-pointer py-0.5 hover:text-[#0e3468]">
-            <span class="flex items-center"><input type="checkbox" checked onchange="toggleLayer('tes', this.checked)" class="mr-2.5 accent-[#0e3468] w-3.5 h-3.5">Posko TES (Dinamis)</span>
+            <span class="flex items-center"><input id="chkLayerTes" type="checkbox" checked onchange="toggleLayer('tes', this.checked)" class="mr-2.5 accent-[#0e3468] w-3.5 h-3.5">Posko TES (Dinamis)</span>
             <span class="px-1.5 py-0.5 bg-blue-600 text-white text-[9px] font-bold rounded">TES</span>
           </label>
           <label class="flex items-center justify-between cursor-pointer py-0.5 hover:text-[#0e3468]">
-            <span class="flex items-center"><input type="checkbox" checked onchange="toggleLayer('banjir', this.checked)" class="mr-2.5 accent-[#0e3468] w-3.5 h-3.5">Titik Kejadian Banjir</span>
+            <span class="flex items-center"><input id="chkLayerBanjir" type="checkbox" checked onchange="toggleLayer('banjir', this.checked)" class="mr-2.5 accent-[#0e3468] w-3.5 h-3.5">Titik Kejadian Banjir</span>
             <span class="w-3 h-3 rounded-full bg-rose-600 border border-white shadow-sm"></span>
           </label>
           <label class="flex items-center justify-between cursor-pointer py-0.5 hover:text-[#0e3468]">
-            <span class="flex items-center"><input type="checkbox" checked onchange="toggleLayer('titikAwal', this.checked)" class="mr-2.5 accent-[#0e3468] w-3.5 h-3.5">13 Titik Awal Evakuasi</span>
+            <span class="flex items-center"><input id="chkLayerTitikAwal" type="checkbox" checked onchange="toggleLayer('titikAwal', this.checked)" class="mr-2.5 accent-[#0e3468] w-3.5 h-3.5">13 Titik Awal Evakuasi</span>
             <span class="w-3 h-3 rounded-full bg-amber-500 border border-white shadow-sm"></span>
           </label>
           <div class="pt-1 pb-1.5 border-y border-slate-100 space-y-1.5">
@@ -361,11 +420,11 @@
             <span class="w-5 h-0.5 bg-slate-500"></span>
           </label>
           <label class="flex items-center justify-between cursor-pointer py-0.5 hover:text-[#0e3468]">
-            <span class="flex items-center"><input type="checkbox" checked onchange="toggleLayer('sungai', this.checked)" class="mr-2.5 accent-[#0e3468] w-3.5 h-3.5">Jaringan Sungai</span>
-            <span class="w-5 h-0.5 bg-sky-500"></span>
+            <span class="flex items-center"><input id="chkLayerSungai" type="checkbox" checked onchange="toggleLayer('sungai', this.checked)" class="mr-2.5 accent-[#0e3468] w-3.5 h-3.5">Jaringan Sungai</span>
+            <span class="w-5 h-1 rounded-full bg-cyan-400 border border-cyan-700"></span>
           </label>
           <label class="flex items-center justify-between cursor-pointer py-0.5 hover:text-[#0e3468]">
-            <span class="flex items-center"><input type="checkbox" checked onchange="toggleLayer('kecamatan', this.checked)" class="mr-2.5 accent-[#0e3468] w-3.5 h-3.5">Batas 20 Kecamatan</span>
+            <span class="flex items-center"><input id="chkLayerKecamatan" type="checkbox" checked onchange="toggleLayer('kecamatan', this.checked)" class="mr-2.5 accent-[#0e3468] w-3.5 h-3.5">Batas 20 Kecamatan</span>
             <span class="w-4 h-3 border border-slate-600 rounded-sm"></span>
           </label>
         </div>
@@ -480,6 +539,33 @@
     </div>
   </div>
 
+  <!-- Modal Konfirmasi Logout Admin -->
+  <div id="modalKonfirmasiLogout" class="hidden fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-[1160] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full overflow-hidden shadow-2xl border border-slate-200">
+      <div class="bg-[#0b2545] text-white px-5 py-3.5 border-b-2 border-rose-500 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+          </svg>
+          <h3 class="font-bold text-sm">Konfirmasi Keluar Mode Admin</h3>
+        </div>
+        <button type="button" onclick="tutupModalKonfirmasiLogout()" class="text-slate-300 hover:text-white text-lg leading-none">&times;</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <p class="text-xs text-slate-600 leading-relaxed">
+          Apakah Anda yakin ingin keluar dari sesi <b id="logoutAdminName" class="text-[#0b2545]">Admin</b>? Setelah keluar, portal akan kembali ke <b>Mode Masyarakat (Hanya Baca)</b>.
+        </p>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="tutupModalKonfirmasiLogout()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg transition">Batal</button>
+          <button type="button" id="btnConfirmLogoutAdmin" onclick="logoutAdmin()" class="px-4 py-2 text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white rounded-lg shadow-sm transition">Ya, Keluar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifikasi Global -->
+  <div id="toastNotif" class="hidden fixed bottom-5 right-5 z-[1200] max-w-sm px-4 py-3 rounded-xl shadow-2xl border text-xs font-semibold flex items-center gap-2.5 transition-all"></div>
+
   <!-- Modal Form Tambah / Edit Data PostgreSQL -->
   <div id="modalCRUD" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[1100] flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-200">
@@ -524,6 +610,68 @@
           <button onclick="simpanModal()" class="px-4 py-2 text-xs font-semibold bg-[#0e3468] hover:bg-[#09203f] text-white rounded-lg shadow-sm transition">Simpan ke PostgreSQL</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Modal Publik: Konfirmasi Pilih Rute Evakuasi & Input Jumlah Pengungsi -->
+  <div id="modalEvakuasiWarga" class="hidden fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-[1140] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-200">
+      <div class="bg-[#0b2545] text-white px-5 py-3.5 border-b-2 border-emerald-500 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-sm">Konfirmasi Pilih Rute &amp; Jumlah Pengungsi</h3>
+          <p class="text-[11px] text-slate-300">1 perwakilan cukup menginput jumlah anggota keluarga/rombongan.</p>
+        </div>
+        <button type="button" onclick="tutupModalEvakuasi()" class="text-slate-300 hover:text-white text-xl leading-none ml-3">&times;</button>
+      </div>
+      <form id="formEvakuasiWarga" onsubmit="kirimPilihRuteEvakuasi(event)" class="p-5 space-y-3.5">
+        <input type="hidden" id="evakPoskoId">
+        <input type="hidden" id="evakTujuanTes">
+        <input type="hidden" id="evakTitikAwalId">
+        <input type="hidden" id="evakNamaAsal">
+
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] text-slate-500 font-semibold">Posko TES Tujuan</span>
+            <span id="evakStatusBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Aktif</span>
+          </div>
+          <div id="evakPoskoNamaLabel" class="font-extrabold text-sm text-[#0b2545]">-</div>
+          <div id="evakAsalLabel" class="text-[11px] text-slate-600">Asal: -</div>
+          <div class="pt-1">
+            <div class="flex justify-between text-[11px] font-semibold text-slate-700 mb-1">
+              <span id="evakTerisiText">Terisi: 0 / 350 jiwa</span>
+              <span id="evakSisaText" class="text-emerald-700">Sisa: 350 jiwa</span>
+            </div>
+            <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+              <div id="evakProgressBar" class="h-full bg-emerald-500 transition-all" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="evakAlertBox" class="hidden p-3 rounded-xl text-xs space-y-2"></div>
+
+        <div>
+          <label for="evakJumlahOrang" class="text-xs font-semibold text-slate-700">Jumlah Orang yang Akan Evakuasi (Jiwa)</label>
+          <div class="flex items-center gap-2 mt-1">
+            <input type="number" id="evakJumlahOrang" min="1" max="500" value="1" required class="w-24 px-3 py-2 border border-slate-300 rounded-lg text-sm font-extrabold text-center text-[#0b2545] focus:border-[#0e3468] outline-none">
+            <div class="flex flex-wrap gap-1">
+              <button type="button" onclick="setJumlahEvak(1)" class="px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700">1 Org</button>
+              <button type="button" onclick="setJumlahEvak(4)" class="px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700">4 (Keluarga)</button>
+              <button type="button" onclick="setJumlahEvak(10)" class="px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700">10 (RT)</button>
+              <button type="button" onclick="setJumlahEvak(50)" class="px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700">50</button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label for="evakKoordinator" class="text-xs font-semibold text-slate-700">Nama Perwakilan / Koordinator <span class="text-slate-400 font-normal">(opsional)</span></label>
+          <input type="text" id="evakKoordinator" placeholder="Contoh: Bpk. Budi / Keluarga RT 04" class="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg text-xs focus:border-[#0e3468] outline-none">
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="tutupModalEvakuasi()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg transition">Batal</button>
+          <button type="submit" id="btnSubmitEvakuasi" class="px-4 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg shadow-sm transition">Konfirmasi &amp; Isi Kapasitas TES</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -609,7 +757,7 @@
   </div>
 
   <script>
-    const map = L.map('map', { preferCanvas: true }).setView([-5.425, 105.265], 12);
+    const map = L.map('map').setView([-5.425, 105.265], 12);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap | WAY-SIGAP - BPBD & Pemkot Bandar Lampung'
     }).addTo(map);
@@ -797,6 +945,7 @@
         const nextAction = pendingAfterLogin;
         tutupModalLoginAdmin();
         terapkanTampilanAuth();
+        tampilToast(`Berhasil login sebagai ${json.user?.name || 'Admin'}. Mode Admin aktif.`, 'success');
 
         if (nextAction === 'admin_mode') {
           setMode('admin');
@@ -814,15 +963,49 @@
       }
     }
 
+    let toastTimer = null;
+    function tampilToast(pesan, tipe = 'info') {
+      const el = document.getElementById('toastNotif');
+      if (!el) return;
+      const styles = {
+        success: 'bg-emerald-700 text-white border-emerald-500',
+        info: 'bg-[#0b2545] text-white border-[#f26522]',
+        warning: 'bg-amber-600 text-white border-amber-400',
+        error: 'bg-rose-700 text-white border-rose-500',
+      };
+      const icon = tipe === 'success' ? '✓' : (tipe === 'error' ? '✕' : 'ℹ');
+      el.className = `fixed bottom-5 right-5 z-[1200] max-w-sm px-4 py-3 rounded-xl shadow-2xl border text-xs font-semibold flex items-center gap-2.5 transition-all ${styles[tipe] || styles.info}`;
+      el.innerHTML = `<span class="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center font-extrabold shrink-0">${icon}</span><span>${pesan}</span>`;
+      el.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3800);
+    }
+
+    function bukaModalKonfirmasiLogout() {
+      const namaEl = document.getElementById('logoutAdminName');
+      if (namaEl) namaEl.innerText = authState.user?.name || 'Admin';
+      document.getElementById('modalKonfirmasiLogout')?.classList.remove('hidden');
+    }
+
+    function tutupModalKonfirmasiLogout() {
+      document.getElementById('modalKonfirmasiLogout')?.classList.add('hidden');
+    }
+
     async function logoutAdmin() {
+      const btn = document.getElementById('btnConfirmLogoutAdmin');
+      if (btn) { btn.disabled = true; btn.innerText = 'Keluar...'; }
       try {
         const resp = await apiFetch('/api/auth/logout', { method: 'POST' });
         const json = await resp.json();
         if (json.csrf_token) updateCsrfToken(json.csrf_token);
-      } catch (err) {}
+      } catch (err) {} finally {
+        if (btn) { btn.disabled = false; btn.innerText = 'Ya, Keluar'; }
+      }
+      tutupModalKonfirmasiLogout();
       authState = { authenticated: false, isAdmin: false, user: null };
       terapkanTampilanAuth();
       setMode('publik');
+      tampilToast('Anda berhasil keluar dari sesi Admin. Kembali ke Mode Masyarakat (Hanya Baca).', 'info');
     }
 
     function setMode(m) {
@@ -842,6 +1025,10 @@
       if (m === 'publik') { dragMode = false; document.getElementById('chkDrag').checked = false; }
       muatTES();
       muatBanjir();
+      if (m === 'admin' && authState.isAdmin) {
+        muatRingkasanEvakuasiAdmin();
+        muatMonitoringBanjirJalur();
+      }
     }
 
     function setAksi(a) {
@@ -883,11 +1070,39 @@
     }
 
     let rekapBanjirLive = {};
+    let tesById = {};
+    let tesByName = {};
+    let adminHighlightJalurLayer = null;
+    let adminHighlightBanjirLayer = null;
+    let lastMonitoringJalurData = [];
+
+    function setJumlahOrangDSS(n) {
+      const inp = document.getElementById('inputJumlahOrangDSS');
+      if (inp) inp.value = n;
+      const selVal = document.getElementById('selectTitikAwal')?.value;
+      if (selVal) muatRekomendasi(selVal, false);
+    }
+
+    async function fetchJsonSafe(url) {
+      const resp = await fetch(url);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status} pada ${url}`);
+      return await resp.json();
+    }
 
     async function initLayers() {
       if (!map.getPane('paneBatasKecamatan')) {
         map.createPane('paneBatasKecamatan');
-        map.getPane('paneBatasKecamatan').style.zIndex = 405;
+        map.getPane('paneBatasKecamatan').style.zIndex = 402;
+      }
+      if (!map.getPane('paneZona')) {
+        map.createPane('paneZona');
+        map.getPane('paneZona').style.zIndex = 410;
+        map.getPane('paneZona').style.pointerEvents = 'none';
+      }
+      if (!map.getPane('paneSungai')) {
+        map.createPane('paneSungai');
+        map.getPane('paneSungai').style.zIndex = 465;
+        map.getPane('paneSungai').style.pointerEvents = 'none';
       }
       if (!map.getPane('paneRute')) {
         map.createPane('paneRute');
@@ -895,172 +1110,246 @@
       }
 
       // 1. Batas 20 Kecamatan + Detail Wilayah
-      const kec = await (await fetch('/api/layers/kecamatan')).json();
-      layers.kecamatan = L.geoJSON(kec, {
-        pane: 'paneBatasKecamatan',
-        style: f => ({
-          color: '#334155', weight: 1.4,
-          fillColor: f.properties.tingkat_risiko_wilayah === 'Tinggi' ? '#fecaca' : '#e2e8f0',
-          fillOpacity: 0.18
-        }),
-        onEachFeature: (f, l) => {
-          const p = f.properties;
-          l.bindTooltip(`Kec. ${p.nama_kecamatan}`, { sticky: true });
-          l.on('click', () => {
-            if (aksi) return;
-            const kNorm = String(p.nama_kecamatan || '').toUpperCase().replace(/^KEC\.?\s*/i, '').replace(/\s+/g, '');
-            const jmlBanjir = rekapBanjirLive[kNorm] ?? p.jml_titik_banjir ?? 0;
-            document.getElementById('infoWilayahKosong').classList.add('hidden');
-            const box = document.getElementById('infoWilayahIsi');
-            box.classList.remove('hidden');
-            const badge = p.tingkat_risiko_wilayah === 'Tinggi' ? 'bg-rose-100 text-rose-700' : (p.tingkat_risiko_wilayah === 'Sedang' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700');
-            box.innerHTML = `
-              <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-                <span class="font-extrabold text-sm text-[#0b2545]">Kec. ${p.nama_kecamatan}</span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badge}">Risiko ${p.tingkat_risiko_wilayah}</span>
-              </div>
-              <div class="grid grid-cols-2 gap-2 pt-1">
-                <div class="bg-slate-50 p-2 rounded-lg border border-slate-200">
-                  <span class="text-[10px] text-slate-500 block">Luas Wilayah</span>
-                  <b class="text-sm text-slate-800">${p.luas_km2} km²</b>
+      try {
+        const kec = await fetchJsonSafe('/api/layers/kecamatan');
+        layers.kecamatan = L.geoJSON(kec, {
+          pane: 'paneBatasKecamatan',
+          style: f => ({
+            color: '#334155', weight: 1.4,
+            fillColor: f.properties.tingkat_risiko_wilayah === 'Tinggi' ? '#fecaca' : '#e2e8f0',
+            fillOpacity: 0.18
+          }),
+          onEachFeature: (f, l) => {
+            const p = f.properties;
+            l.bindTooltip(`<b>Kec. ${p.nama_kecamatan}</b>`, { sticky: true });
+            l.bindPopup(`<div class="text-xs space-y-1"><b class="text-sm text-[#0b2545]">Kec. ${p.nama_kecamatan}</b><div>Luas Wilayah: <b>${p.luas_km2} km²</b></div><div>Tingkat Risiko: <b>${p.tingkat_risiko_wilayah}</b></div></div>`);
+            l.on('click', () => {
+              if (aksi) return;
+              const kNorm = String(p.nama_kecamatan || '').toUpperCase().replace(/^KEC\.?\s*/i, '').replace(/\s+/g, '');
+              const jmlBanjir = rekapBanjirLive[kNorm] ?? p.jml_titik_banjir ?? 0;
+              document.getElementById('infoWilayahKosong').classList.add('hidden');
+              const box = document.getElementById('infoWilayahIsi');
+              box.classList.remove('hidden');
+              const badge = p.tingkat_risiko_wilayah === 'Tinggi' ? 'bg-rose-100 text-rose-700' : (p.tingkat_risiko_wilayah === 'Sedang' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700');
+              box.innerHTML = `
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                  <span class="font-extrabold text-sm text-[#0b2545]">Kec. ${p.nama_kecamatan}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badge}">Risiko ${p.tingkat_risiko_wilayah}</span>
                 </div>
-                <div class="bg-slate-50 p-2 rounded-lg border border-slate-200">
-                  <span class="text-[10px] text-slate-500 block">Kejadian Banjir</span>
-                  <b class="text-sm text-rose-600">${jmlBanjir} Titik</b>
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                  <div class="bg-slate-50 p-2 rounded-lg border border-slate-200">
+                    <span class="text-[10px] text-slate-500 block">Luas Wilayah</span>
+                    <b class="text-sm text-slate-800">${p.luas_km2} km²</b>
+                  </div>
+                  <div class="bg-slate-50 p-2 rounded-lg border border-slate-200">
+                    <span class="text-[10px] text-slate-500 block">Kejadian Banjir</span>
+                    <b class="text-sm text-rose-600">${jmlBanjir} Titik</b>
+                  </div>
                 </div>
-              </div>
-            `;
-          });
-        }
-      }).addTo(map);
-
-      // Efek Masking Batas Kota Bandar Lampung & Outline Tegas (tanpa fetch ganda)
-      if (kec && kec.features) {
-        L.geoJSON(kec, {
-          pane: 'paneJalanAtas',
-          renderer: canvasJalanRenderer,
-          interactive: false,
-          style: { color: '#0f172a', weight: 2.0, opacity: 0.85, fillOpacity: 0 }
-        }).addTo(map);
-
-        const worldRing = [[-180, -90], [180, -90], [180, 90], [-180, 90], [-180, -90]];
-        const holes = [];
-        kec.features.forEach(f => {
-          const g = f.geometry;
-          if (!g) return;
-          if (g.type === 'Polygon') holes.push(g.coordinates[0]);
-          else if (g.type === 'MultiPolygon') g.coordinates.forEach(p => holes.push(p[0]));
+              `;
+            });
+          }
         });
-        if (holes.length > 0) {
-          L.geoJSON({
-            type: 'Feature',
-            geometry: { type: 'Polygon', coordinates: [worldRing, ...holes] }
-          }, {
-            pane: 'paneMaskKota',
+        if (document.getElementById('chkLayerKecamatan')?.checked !== false) {
+          layers.kecamatan.addTo(map);
+        }
+
+        // Outline Tegas Batas Kecamatan (ikut toggle checkbox Batas 20 Kecamatan!) & Efek Masking Luar Kota
+        if (kec && kec.features) {
+          layers.kecamatanOutline = L.geoJSON(kec, {
+            pane: 'paneJalanAtas',
+            renderer: canvasJalanRenderer,
             interactive: false,
-            style: { color: 'transparent', fillColor: '#0f172a', fillOpacity: 0.28 }
-          }).addTo(map);
+            style: { color: '#0f172a', weight: 2.0, opacity: 0.85, fillOpacity: 0 }
+          });
+          if (document.getElementById('chkLayerKecamatan')?.checked !== false) {
+            layers.kecamatanOutline.addTo(map);
+          }
+
+          const worldRing = [[-180, -90], [180, -90], [180, 90], [-180, 90], [-180, -90]];
+          const holes = [];
+          kec.features.forEach(f => {
+            const g = f.geometry;
+            if (!g) return;
+            if (g.type === 'Polygon') holes.push(g.coordinates[0]);
+            else if (g.type === 'MultiPolygon') g.coordinates.forEach(p => holes.push(p[0]));
+          });
+          if (holes.length > 0) {
+            L.geoJSON({
+              type: 'Feature',
+              geometry: { type: 'Polygon', coordinates: [worldRing, ...holes] }
+            }, {
+              pane: 'paneMaskKota',
+              interactive: false,
+              style: { color: 'transparent', fillColor: '#0f172a', fillOpacity: 0.28 }
+            }).addTo(map);
+          }
         }
-      }
+      } catch (e) { console.warn('Gagal muat layer kecamatan:', e); }
 
-      // 2. Zona Kerawanan (non-interaktif agar hover/klik tetap tembus ke koroplet kecamatan)
-      const zona = await (await fetch('/api/layers/zona')).json();
-      layers.zona = L.geoJSON(zona, {
-        interactive: false,
-        style: f => ({ color: '#475569', weight: 0.5, fillColor: warnaZona(f.properties), fillOpacity: 0.42 })
-      });
-      if (document.getElementById('chkLayerZona')?.checked) {
-        layers.zona.addTo(map);
-      }
-
-      // 3. Jaringan Sungai
-      const sungai = await (await fetch('/api/layers/sungai')).json();
-      layers.sungai = L.geoJSON(sungai, { style: { color: '#0284c7', weight: 2 } }).addTo(map);
-
-      // 4. Rute Utama (Peringkat 1) pada paneRute agar selalu bisa diklik di atas poligon
-      const rute = await (await fetch('/api/layers/rute')).json();
-      const utama = { type: 'FeatureCollection', features: rute.features.filter(x => x.properties.peringkat_alternatif == 1) };
-      layers.rute = L.geoJSON(utama, {
-        pane: 'paneRute',
-        style: { color: '#1d4ed8', weight: 3.5, opacity: 0.88 },
-        onEachFeature: (f, l) => {
-          const p = f.properties;
-          const infoHtml = `
-            <div class="text-xs space-y-1">
-              <div class="font-extrabold text-[#0b2545] text-sm">${p.nama_asal} → ${p.tujuan_tes}</div>
-              <div>Jarak: <b>${p.jarak_km} km</b> • Estimasi: <b>${p.waktu_menit} menit</b></div>
-              <div>Lintas Zona Rawan: <b class="${p.persen_lintas_zona_rawan > 40 ? 'text-rose-600' : 'text-emerald-700'}">${p.persen_lintas_zona_rawan}%</b></div>
-              <div class="text-[10px] text-slate-500">${p.rekomendasi_kebijakan || 'Rute Evakuasi Utama'}</div>
-            </div>`;
-          l.bindTooltip(`<b>${p.nama_asal} → ${p.tujuan_tes}</b> (${p.jarak_km} km)`, { sticky: true });
-          l.bindPopup(infoHtml);
+      // 2. Titik Awal Evakuasi & Dropdown Rekomendasi Kebijakan (Prioritas utama agar filter tidak pernah kosong!)
+      try {
+        const awal = await fetchJsonSafe('/api/layers/titik-awal');
+        const sel = document.getElementById('selectTitikAwal');
+        sel.innerHTML = '<option value="">-- Pilih Titik Awal Evakuasi --</option>';
+        layers.titikAwal = L.geoJSON(awal, {
+          pane: 'paneRute',
+          pointToLayer: (f, latlng) => L.circleMarker(latlng, { radius: 7, fillColor: '#f59e0b', color: '#ffffff', weight: 2.5, fillOpacity: 1 }),
+          onEachFeature: (f, l) => {
+            const p = f.properties;
+            l.bindTooltip(`Titik Awal: ${p.nama_titik}`, { sticky: true });
+            l.bindPopup(`<b>Titik Awal: ${p.nama_titik}</b><br><span class="text-[11px] text-slate-600">Klik untuk melihat 3 alternatif Posko TES di sidebar.</span>`);
+            l.on('click', () => { sel.value = p.id; muatRekomendasi(p.id, true); });
+            const opt = document.createElement('option');
+            opt.value = p.id;
+            opt.text = `${p.id}. ${p.nama_titik}`;
+            sel.appendChild(opt);
+          }
+        });
+        if (document.getElementById('chkLayerTitikAwal')?.checked !== false) {
+          layers.titikAwal.addTo(map);
         }
-      }).addTo(map);
 
-      // 5. Titik Awal Evakuasi & Dropdown Rekomendasi Kebijakan
-      const awal = await (await fetch('/api/layers/titik-awal')).json();
-      const sel = document.getElementById('selectTitikAwal');
-      layers.titikAwal = L.geoJSON(awal, {
-        pane: 'paneRute',
-        pointToLayer: (f, latlng) => L.circleMarker(latlng, { radius: 6, fillColor: '#f59e0b', color: '#fff', weight: 2, fillOpacity: 1 }),
-        onEachFeature: (f, l) => {
-          const p = f.properties;
-          l.bindPopup(`<b>Titik Awal: ${p.nama_titik}</b>`);
-          l.on('click', () => { sel.value = p.id; muatRekomendasi(p.id, true); });
-          const opt = document.createElement('option');
-          opt.value = p.id;
-          opt.text = `${p.id}. ${p.nama_titik}`;
-          sel.appendChild(opt);
+        if (awal.features.length > 0) {
+          sel.value = awal.features[0].properties.id;
+          muatRekomendasi(sel.value, false);
         }
-      }).addTo(map);
+      } catch (e) { console.warn('Gagal muat titik awal evakuasi:', e); }
 
-      if (awal.features.length > 0) {
-        sel.value = awal.features[0].properties.id;
-        muatRekomendasi(sel.value, false);
-      }
+      // 3. Rute Utama (Peringkat 1) pada paneRute agar selalu tampil & bisa diklik di atas poligon
+      try {
+        const rute = await fetchJsonSafe('/api/layers/rute');
+        const utama = { type: 'FeatureCollection', features: (rute.features || []).filter(x => x.properties.peringkat_alternatif == 1) };
+        layers.rute = L.geoJSON(utama, {
+          pane: 'paneRute',
+          style: { color: '#1d4ed8', weight: 3.5, opacity: 0.9 },
+          onEachFeature: (f, l) => {
+            const p = f.properties;
+            const infoHtml = `
+              <div class="text-xs space-y-1">
+                <div class="font-extrabold text-[#0b2545] text-sm">${p.nama_asal} → ${p.tujuan_tes}</div>
+                <div>Jarak: <b>${p.jarak_km} km</b> • Estimasi: <b>${p.waktu_menit} menit</b></div>
+                <div>Lintas Zona Rawan: <b class="${p.persen_lintas_zona_rawan > 40 ? 'text-rose-600' : 'text-emerald-700'}">${p.persen_lintas_zona_rawan}%</b></div>
+                <div class="text-[10px] text-slate-500">${p.rekomendasi_kebijakan || 'Rute Evakuasi Utama'}</div>
+              </div>`;
+            l.bindTooltip(`<b>${p.nama_asal} → ${p.tujuan_tes}</b> (${p.jarak_km} km)`, { sticky: true });
+            l.bindPopup(infoHtml);
+          }
+        });
+        if (document.getElementById('chkLayerRute')?.checked !== false) {
+          layers.rute.addTo(map);
+        }
+      } catch (e) { console.warn('Gagal muat rute evakuasi:', e); }
 
-      // 6. Jaringan Jalan dimuat terakhir di latar belakang dengan Canvas renderer agar ringan & tidak memblokir layer utama
-      fetch('/storage/dataset_postgres/02_jaringan_jalan.geojson')
-        .then(r => r.ok ? r.json() : fetch('/api/layers/jalan').then(r2 => r2.json()))
+      // 4. Zona Kerawanan (non-interaktif di paneZona agar tetap cerah di atas koroplet & hover/klik tembus ke kecamatan)
+      try {
+        const zona = await fetchJsonSafe('/api/layers/zona');
+        layers.zona = L.geoJSON(zona, {
+          pane: 'paneZona',
+          interactive: false,
+          style: f => ({ color: '#475569', weight: 0.5, fillColor: warnaZona(f.properties), fillOpacity: 0.42 })
+        });
+        if (document.getElementById('chkLayerZona')?.checked !== false) {
+          layers.zona.addTo(map);
+        }
+      } catch (e) { console.warn('Gagal muat zona kerawanan:', e); }
+
+      // 5. Jaringan Sungai (warna cyan kontras tinggi di atas koroplet CHIRPS agar jelas terlihat saat di-toggle)
+      try {
+        const sungai = await fetchJsonSafe('/api/layers/sungai');
+        layers.sungai = L.geoJSON(sungai, {
+          pane: 'paneSungai',
+          interactive: false,
+          style: { color: '#0891b2', fillColor: '#22d3ee', weight: 2.6, opacity: 0.95, fillOpacity: 0.65 }
+        });
+        if (document.getElementById('chkLayerSungai')?.checked !== false) {
+          layers.sungai.addTo(map);
+        }
+      } catch (e) { console.warn('Gagal muat jaringan sungai:', e); }
+
+      // 6. Jaringan Jalan Kota dimuat dari aset statis ringkas (3 MB, kompatibel Vercel CDN & lokal) dengan Canvas renderer
+      fetch('/dataset_postgres/02_jaringan_jalan.geojson')
+        .then(r => r.ok ? r.json() : fetch('/api/layers/jalan').then(r2 => r2.ok ? r2.json() : null))
         .then(jalan => {
           if (!jalan || !jalan.features) return;
           layers.jalan = L.geoJSON(jalan, {
             pane: 'paneJalanAtas',
             renderer: canvasJalanRenderer,
             interactive: false,
-            style: { color: '#475569', weight: 1.25, opacity: 0.75 }
+            style: { color: '#334155', weight: 1.25, opacity: 0.78 }
           });
           const chkJalan = document.getElementById('chkJalan');
           if (!chkJalan || chkJalan.checked) {
             layers.jalan.addTo(map);
           }
         })
-        .catch(() => {});
+        .catch(e => console.warn('Gagal muat jaringan jalan:', e));
     }
 
     async function muatRekomendasi(id, fokusDanPopup = false) {
       if (!id) return;
-      const res = await (await fetch(`/api/rekomendasi/${id}`)).json();
+      const jmlOrang = Math.max(1, parseInt(document.getElementById('inputJumlahOrangDSS')?.value || '1', 10) || 1);
+      const res = await fetchJsonSafe(`/api/rekomendasi/${id}?jumlah_orang=${jmlOrang}`);
       const box = document.getElementById('hasilRekomendasi');
       box.innerHTML = '';
       if (highlightAltLayer) map.removeLayer(highlightAltLayer);
 
+      // Banner pengalihan jika seluruh 3 alternatif utama penuh/tidak cukup untuk rombongan
+      if (res.semua_penuh) {
+        const warnBox = document.createElement('div');
+        warnBox.className = 'p-2.5 rounded-lg bg-amber-50 border border-amber-300 text-[11px] text-amber-900 space-y-1.5';
+        if (res.pengalihan_lain) {
+          const pl = res.pengalihan_lain;
+          warnBox.innerHTML = `
+            <div class="font-bold text-rose-700">⚠ 3 Posko Utama Penuh / Tidak Cukup (${jmlOrang} orang)</div>
+            <div>Rekomendasi pengalihan otomatis: <b>${pl.nama_tes}</b> (Sisa <b>${pl.sisa_kapasitas}/${pl.kapasitas_maks} jiwa</b>).</div>
+            <button type="button" onclick="bukaModalEvakuasi({ posko_tes_id: ${pl.posko_tes_id}, tujuan_tes: '${pl.nama_tes.replace(/'/g, "\\'")}', titik_awal_id: ${id}, nama_asal: 'Pengalihan Otomatis', jumlah_orang: ${jmlOrang} })" class="w-full py-1.5 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] transition">
+              Pilih Posko Pengalihan (${pl.nama_tes})
+            </button>`;
+        } else {
+          warnBox.innerHTML = `<div class="font-bold text-rose-700">⚠ Semua Posko TES saat ini penuh atau sisa kapasitasnya &lt; ${jmlOrang} orang.</div><div>Coba kurangi jumlah rombongan per posko (pecah ke beberapa posko) atau hubungi petugas BPBD.</div>`;
+        }
+        box.appendChild(warnBox);
+      }
+
       res.alternatif.forEach((alt, idx) => {
         const isUtama = alt.status_rekomendasi === 'DIREKOMENDASIKAN UTAMA';
-        const isPenuh = alt.status_tes !== 'Aktif';
+        const isDialihkan = !alt.cukup_untuk_rombongan;
+        const pct = Math.min(100, Math.round(alt.persen_terisi ?? 0));
+        const barColor = pct >= 95 ? 'bg-rose-600' : (pct >= 70 ? 'bg-amber-500' : 'bg-emerald-500');
+        const banjirBadge = (alt.jumlah_banjir_di_jalur > 0)
+          ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 font-bold text-[9px]">⚠ ${alt.jumlah_banjir_di_jalur} banjir di jalur</span>`
+          : `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold text-[9px]">Jalur Bebas Banjir</span>`;
+
         const card = document.createElement('div');
-        card.className = `p-2.5 rounded-lg border text-xs cursor-pointer transition ${isUtama ? 'bg-emerald-50/50 border-emerald-500 ring-1 ring-emerald-500' : (isPenuh ? 'bg-rose-50 border-rose-200 opacity-75' : 'bg-white border-slate-200 hover:border-blue-400')}`;
+        card.className = `p-2.5 rounded-lg border text-xs cursor-pointer transition space-y-1.5 ${isUtama ? 'bg-emerald-50/60 border-emerald-500 ring-1 ring-emerald-500' : (isDialihkan ? 'bg-rose-50/80 border-rose-200' : 'bg-white border-slate-200 hover:border-blue-400')}`;
         card.innerHTML = `
-          <div class="flex items-center justify-between gap-2 mb-1">
-            <span class="font-bold truncate ${isUtama ? 'text-emerald-800' : (isPenuh ? 'text-rose-700' : 'text-slate-700')}">Alternatif #${idx + 1}: ${alt.tujuan_tes}</span>
-            <span class="text-[9px] px-1.5 py-0.5 rounded font-bold shrink-0 ${isUtama ? 'bg-emerald-600 text-white' : (isPenuh ? 'bg-rose-600 text-white' : 'bg-slate-200 text-slate-700')}">${alt.status_rekomendasi}</span>
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold truncate ${isUtama ? 'text-emerald-800' : (isDialihkan ? 'text-rose-700' : 'text-slate-700')}">Alternatif #${idx + 1}: ${alt.tujuan_tes}</span>
+            <span class="text-[9px] px-1.5 py-0.5 rounded font-bold shrink-0 ${isUtama ? 'bg-emerald-600 text-white' : (isDialihkan ? 'bg-rose-600 text-white' : 'bg-slate-200 text-slate-700')}">${alt.status_rekomendasi}</span>
           </div>
           <div class="grid grid-cols-3 gap-1 text-[11px] text-slate-600">
             <div>Jarak: <b>${alt.jarak_km} km</b></div>
             <div>Rawan: <b class="${alt.persen_lintas_zona_rawan > 40 ? 'text-rose-600' : 'text-emerald-700'}">${alt.persen_lintas_zona_rawan}%</b></div>
-            <div>Sisa TES: <b>${alt.sisa_kapasitas}</b></div>
+            <div>Sisa: <b class="${alt.sisa_kapasitas <= 0 ? 'text-rose-600' : 'text-emerald-700'}">${alt.sisa_kapasitas}/${alt.kapasitas_maks}</b></div>
+          </div>
+          <div>
+            <div class="flex items-center justify-between text-[10px] text-slate-500 mb-0.5">
+              <span>Terisi: <b>${alt.terisi_saat_ini} jiwa</b> (${pct}%)</span>
+              ${banjirBadge}
+            </div>
+            <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+              <div class="h-full ${barColor}" style="width: ${pct}%"></div>
+            </div>
+          </div>
+          <div class="pt-0.5">
+            ${isDialihkan
+              ? `<button type="button" class="btn-pilih-rute w-full py-1.5 px-2 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 text-[11px] font-bold transition">Posko Penuh / Kurang — Lihat Alternatif</button>`
+              : `<button type="button" class="btn-pilih-rute w-full py-1.5 px-2 rounded-lg ${isUtama ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-[#0e3468] hover:bg-[#09203f] text-white'} text-[11px] font-bold shadow-xs transition">✓ Pilih Rute Ini &amp; Daftar (${jmlOrang} Org)</button>`
+            }
           </div>
         `;
+
         const tampilkanRuteAlt = (bukaPopupSekarang) => {
           syncMapSize();
           if (highlightAltLayer) map.removeLayer(highlightAltLayer);
@@ -1071,15 +1360,15 @@
               </div>
               <div>Asal: <b>${alt.nama_asal}</b></div>
               <div>Jarak: <b>${alt.jarak_km} km</b> • Estimasi: <b>${alt.waktu_menit} menit</b></div>
-              <div>Lintas Zona Rawan: <b class="${alt.persen_lintas_zona_rawan > 40 ? 'text-rose-600' : 'text-emerald-700'}">${alt.persen_lintas_zona_rawan}%</b></div>
-              <div>Status Posko: <b>${alt.status_tes}</b> (Sisa Kapasitas: <b>${alt.sisa_kapasitas}</b>)</div>
-              <div class="text-[10px] font-bold ${isUtama ? 'text-emerald-700' : 'text-amber-700'}">${alt.status_rekomendasi}</div>
+              <div>Lintas Zona Rawan: <b class="${alt.persen_lintas_zona_rawan > 40 ? 'text-rose-600' : 'text-emerald-700'}">${alt.persen_lintas_zona_rawan}%</b> • Banjir di Jalur: <b>${alt.jumlah_banjir_di_jalur} titik</b></div>
+              <div>Kapasitas: <b>${alt.terisi_saat_ini}/${alt.kapasitas_maks} jiwa</b> (Sisa: <b>${alt.sisa_kapasitas}</b>)</div>
+              <div class="text-[10px] font-bold ${isUtama ? 'text-emerald-700' : (isDialihkan ? 'text-rose-700' : 'text-amber-700')}">${alt.status_rekomendasi}</div>
             </div>`;
           highlightAltLayer = L.geoJSON(alt.geometry, {
             pane: 'paneRute',
-            style: { color: isUtama ? '#059669' : '#d97706', weight: 6, opacity: 0.95 },
+            style: { color: isUtama ? '#059669' : (isDialihkan ? '#e11d48' : '#d97706'), weight: 6, opacity: 0.95, dashArray: isDialihkan ? '6,6' : null },
             onEachFeature: (_f, layer) => {
-              layer.bindTooltip(`<b>${alt.nama_asal} → ${alt.tujuan_tes}</b><br>${alt.jarak_km} km • Rawan ${alt.persen_lintas_zona_rawan}%`, { sticky: true });
+              layer.bindTooltip(`<b>${alt.nama_asal} → ${alt.tujuan_tes}</b><br>${alt.jarak_km} km • Sisa ${alt.sisa_kapasitas} jiwa`, { sticky: true });
               layer.bindPopup(popupHtml);
             }
           }).addTo(map);
@@ -1090,6 +1379,20 @@
         };
 
         card.onclick = () => tampilkanRuteAlt(true);
+        const btnPilih = card.querySelector('.btn-pilih-rute');
+        if (btnPilih) {
+          btnPilih.onclick = (ev) => {
+            ev.stopPropagation();
+            tampilkanRuteAlt(false);
+            bukaModalEvakuasi({
+              posko_tes_id: alt.posko_tes_id,
+              tujuan_tes: alt.tujuan_tes,
+              titik_awal_id: parseInt(id, 10),
+              nama_asal: alt.nama_asal,
+              jumlah_orang: jmlOrang,
+            });
+          };
+        }
         box.appendChild(card);
         if (isUtama) tampilkanRuteAlt(fokusDanPopup);
       });
@@ -1097,20 +1400,38 @@
 
     async function muatTES() {
       if (layers.tes) map.removeLayer(layers.tes);
-      const data = await (await fetch('/api/layers/tes')).json();
+      const data = await fetchJsonSafe('/api/layers/tes');
       daftarTES = [];
+      tesById = {};
+      tesByName = {};
       document.getElementById('cntTES').innerText = data.features.length;
 
       layers.tes = L.geoJSON(data, {
         pointToLayer: (f, latlng) => {
           const p = f.properties;
-          if (p.status_operasional === 'Aktif') daftarTES.push({ nama: p.nama_tes, latlng });
-          const warna = p.status_operasional === 'Aktif' ? '#2563eb' : '#64748b';
+          const item = {
+            id: p.id,
+            nama: p.nama_tes,
+            latlng,
+            kapasitas_maks: p.kapasitas_maks,
+            terisi_saat_ini: p.terisi_saat_ini,
+            sisa_kapasitas: p.sisa_kapasitas,
+            status_operasional: p.status_operasional,
+            fasilitas: p.fasilitas,
+          };
+          tesById[p.id] = item;
+          tesByName[p.nama_tes] = item;
+          daftarTES.push(item);
+
+          const penuh = (p.status_operasional !== 'Aktif' || p.sisa_kapasitas <= 0);
+          const hampirPenuh = !penuh && (p.terisi_saat_ini / Math.max(1, p.kapasitas_maks)) >= 0.8;
+          const warna = penuh ? '#dc2626' : (hampirPenuh ? '#d97706' : '#2563eb');
+          const labelBadge = penuh ? 'TES PENUH' : `TES ${p.terisi_saat_ini}/${p.kapasitas_maks}`;
           const icon = L.divIcon({
-            html: `<div style="background:${warna};color:white;border:2px solid white;border-radius:6px;padding:2px 6px;font-weight:bold;font-size:10px;box-shadow:0 2px 5px rgba(0,0,0,0.4);">TES</div>`,
-            className: '', iconSize: [34, 20], iconAnchor: [17, 10]
+            html: `<div style="background:${warna};color:white;border:2px solid white;border-radius:6px;padding:2px 6px;font-weight:800;font-size:9.5px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,0.42);">${labelBadge}</div>`,
+            className: '', iconSize: [74, 22], iconAnchor: [37, 11]
           });
-          const m = L.marker(latlng, { icon, draggable: dragMode && authState.isAdmin });
+          const m = L.marker(latlng, { icon, draggable: dragMode && authState.isAdmin, zIndexOffset: 600 });
           m.on('dragend', async e => {
             if (!authState.isAdmin) { muatTES(); return; }
             const pos = e.target.getLatLng();
@@ -1127,14 +1448,36 @@
         },
         onEachFeature: (f, l) => {
           const p = f.properties;
+          const pct = Math.min(100, Math.round((p.terisi_saat_ini / Math.max(1, p.kapasitas_maks)) * 100));
+          const penuh = (p.status_operasional !== 'Aktif' || p.sisa_kapasitas <= 0);
+          const barCol = penuh ? '#dc2626' : (pct >= 75 ? '#d97706' : '#059669');
+          const citizenBtn = `
+            <button onclick="bukaModalEvakuasi({ posko_tes_id: ${p.id}, tujuan_tes: '${String(p.nama_tes).replace(/'/g, "\\'")}', nama_asal: 'Pilihan Langsung di Peta' })" class="mt-2 w-full py-1.5 px-2 ${penuh ? 'bg-rose-600' : 'bg-emerald-600'} text-white rounded text-[11px] font-bold">
+              ${penuh ? 'Posko Penuh — Cek Alternatif' : 'Daftar Evakuasi ke Posko Ini'}
+            </button>`;
           const adminBtn = (mode === 'admin' && authState.isAdmin) ? `
-            <div class="flex gap-1 mt-2">
-              <button onclick="toggleStatusTES(${p.id}, '${p.status_operasional === 'Aktif' ? 'Penuh' : 'Aktif'}')" class="flex-1 py-1 bg-amber-500 text-white rounded text-[11px] font-bold">Set ${p.status_operasional === 'Aktif' ? 'Penuh' : 'Aktif'}</button>
-              <button onclick="hapusItem('tes', ${p.id})" class="px-2 py-1 bg-rose-600 text-white rounded text-[11px] font-bold">Hapus</button>
+            <div class="flex gap-1 mt-1.5">
+              <button onclick="toggleStatusTES(${p.id}, '${p.status_operasional === 'Aktif' ? 'Penuh' : 'Aktif'}')" class="flex-1 py-1 bg-amber-500 text-white rounded text-[10px] font-bold">Set ${p.status_operasional === 'Aktif' ? 'Penuh' : 'Aktif'}</button>
+              <button onclick="resetKapasitasTES(${p.id})" class="px-2 py-1 bg-slate-600 text-white rounded text-[10px] font-bold">Reset 0</button>
+              <button onclick="hapusItem('tes', ${p.id})" class="px-2 py-1 bg-rose-600 text-white rounded text-[10px] font-bold">Hapus</button>
             </div>` : '';
-          l.bindPopup(`<div class="text-xs"><b class="text-blue-700 text-sm">${p.nama_tes}</b><br>Status: <b>${p.status_operasional}</b> | Kapasitas: <b>${p.terisi_saat_ini}/${p.kapasitas_maks}</b><br>Fasilitas: ${p.fasilitas}${adminBtn}</div>`);
+          l.bindPopup(`
+            <div class="text-xs min-w-[210px]">
+              <b class="text-blue-700 text-sm">${p.nama_tes}</b><br>
+              Status: <b style="color:${penuh ? '#dc2626' : '#059669'}">${p.status_operasional}</b> • Sisa: <b>${p.sisa_kapasitas} jiwa</b>
+              <div style="margin:5px 0;background:#e2e8f0;height:6px;border-radius:99px;overflow:hidden;"><div style="width:${pct}%;height:100%;background:${barCol};"></div></div>
+              <div class="text-[11px] text-slate-600">Terisi: <b>${p.terisi_saat_ini}/${p.kapasitas_maks} jiwa</b> (${pct}%)</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Fasilitas: ${p.fasilitas}</div>
+              ${citizenBtn}${adminBtn}
+            </div>`);
         }
-      }).addTo(map);
+      });
+      if (document.getElementById('chkLayerTes')?.checked !== false) {
+        layers.tes.addTo(map);
+      }
+      if (mode === 'admin' && authState.isAdmin) {
+        muatRingkasanEvakuasiAdmin();
+      }
     }
 
     function titikDalamRing(lng, lat, ring) {
@@ -1262,7 +1605,7 @@
             html: '<div style="background:#e11d48;width:12px;height:12px;border-radius:50%;border:2px solid white;box-shadow:0 1px 5px rgba(0,0,0,0.55);"></div>',
             className: '', iconSize: [12, 12], iconAnchor: [6, 6]
           });
-          const m = L.marker(latlng, { icon, draggable: dragMode && authState.isAdmin });
+          const m = L.marker(latlng, { icon, draggable: dragMode && authState.isAdmin, zIndexOffset: 500 });
           m.on('dragend', async e => {
             if (!authState.isAdmin) { muatBanjir(); return; }
             const pos = e.target.getLatLng();
@@ -1273,19 +1616,26 @@
             if (!resp.ok) {
               bukaModalLoginAdmin('admin_mode', 'Sesi Admin dibutuhkan untuk menggeser titik banjir.');
             }
-            muatBanjir();
+            await muatBanjir();
+            if (mode === 'admin' && authState.isAdmin) muatMonitoringBanjirJalur();
           });
           return m;
         },
         onEachFeature: (f, l) => {
           const p = f.properties;
           const delBtn = (mode === 'admin' && authState.isAdmin) ? `<button onclick="hapusItem('banjir', ${p.id})" class="mt-2 w-full py-1 bg-rose-600 text-white rounded text-[11px] font-bold">Hapus Titik</button>` : '';
-          l.bindPopup(`<div class="text-xs"><b class="text-rose-600 text-sm">${p.nama_lokasi}</b> <span class="px-1.5 py-0.5 bg-rose-100 text-rose-800 rounded text-[10px] font-bold">Tahun ${p.tahun_kejadian}</span><br>Kecamatan: ${p.kecamatan}<br>${p.keterangan}${delBtn}</div>`);
+          l.bindPopup(`<div class="text-xs"><b class="text-rose-600 text-sm">${p.nama_lokasi}</b> <span class="px-1.5 py-0.5 bg-rose-100 text-rose-800 rounded text-[10px] font-bold">Tahun ${p.tahun_kejadian}</span><br>Kecamatan: ${p.kecamatan}<br>Tinggi Air: <b>${p.tinggi_air_cm ?? 40} cm</b><br>${p.keterangan}${delBtn}</div>`);
         }
-      }).addTo(map);
+      });
+      if (document.getElementById('chkLayerBanjir')?.checked !== false) {
+        layers.banjir.addTo(map);
+      }
 
       if (fokusPeta && data.features.length > 0 && layers.banjir.getBounds().isValid()) {
         map.fitBounds(layers.banjir.getBounds(), { padding: [70, 70], maxZoom: 13 });
+      }
+      if (mode === 'admin' && authState.isAdmin) {
+        muatMonitoringBanjirJalur();
       }
     }
 
@@ -1317,10 +1667,12 @@
         return;
       }
       if (tipe === 'tes') {
-        muatTES();
+        await muatTES();
+        muatRekomendasi(document.getElementById('selectTitikAwal').value);
       } else {
         await muatBanjir();
         muatTrenCurahHujan();
+        if (mode === 'admin' && authState.isAdmin) muatMonitoringBanjirJalur();
       }
     }
 
@@ -1333,23 +1685,46 @@
         if (simMarker) map.removeLayer(simMarker);
         simMarker = L.marker([lat, lng]).addTo(map).bindPopup('Titik Lokasi Anda').openPopup();
 
-        let terdekat = daftarTES[0], minD = e.latlng.distanceTo(terdekat.latlng);
-        daftarTES.forEach(t => { const d = e.latlng.distanceTo(t.latlng); if (d < minD) { minD = d; terdekat = t; } });
-
+        const jmlOrg = Math.max(1, parseInt(document.getElementById('inputJumlahOrangDSS')?.value || '1', 10) || 1);
+        const sortedAll = [...daftarTES].map(t => ({ ...t, _dist: e.latlng.distanceTo(t.latlng) })).sort((a, b) => a._dist - b._dist);
+        const tersedia = sortedAll.filter(t => t.status_operasional === 'Aktif' && t.sisa_kapasitas >= jmlOrg);
         const box = document.getElementById('hasilSimulasi');
         box.classList.remove('hidden');
-        box.innerHTML = 'Menghitung rute ke <b>' + terdekat.nama + '</b>...';
 
-        const url = `https://router.project-osrm.org/route/v1/driving/${lng},${lat};${terdekat.latlng.lng},${terdekat.latlng.lat}?overview=full&geometries=geojson`;
-        const res = await (await fetch(url)).json();
-        if (res.routes && res.routes[0]) {
-          const r = res.routes[0];
-          const km = (r.distance / 1000).toFixed(2);
-          const mnt = ((r.distance / 1000) / 30 * 60).toFixed(1);
-          if (simRoute) map.removeLayer(simRoute);
-          simRoute = L.geoJSON(r.geometry, { style: { color: '#d97706', weight: 5, dashArray: '8,8' } }).addTo(map);
-          map.fitBounds(simRoute.getBounds(), { padding: [50, 50] });
-          box.innerHTML = `Posko Terdekat: <b class="text-blue-700">${terdekat.nama}</b><br>Jarak: <b>${km} km</b> • Estimasi: <b>${mnt} menit</b>`;
+        if (!tersedia.length) {
+          box.innerHTML = `<div class="text-rose-700 font-bold">⚠ Semua Posko TES saat ini penuh atau sisa kapasitasnya &lt; ${jmlOrg} jiwa.</div><div class="text-[11px] mt-1">Kurangi jumlah orang per posko atau segera hubungi petugas BPBD.</div>`;
+          setAksi(null);
+          return;
+        }
+
+        const terdekat = tersedia[0];
+        const infoAlih = (sortedAll[0].id !== terdekat.id)
+          ? `<div class="text-[10px] text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1 mb-1.5">ℹ Posko terdekat (<b>${sortedAll[0].nama}</b>) penuh/tidak cukup — otomatis dialihkan ke <b>${terdekat.nama}</b>.</div>`
+          : '';
+
+        box.innerHTML = infoAlih + 'Menghitung rute ke <b>' + terdekat.nama + '</b>...';
+
+        try {
+          const url = `https://router.project-osrm.org/route/v1/driving/${lng},${lat};${terdekat.latlng.lng},${terdekat.latlng.lat}?overview=full&geometries=geojson`;
+          const res = await (await fetch(url)).json();
+          if (res.routes && res.routes[0]) {
+            const r = res.routes[0];
+            const km = (r.distance / 1000).toFixed(2);
+            const mnt = ((r.distance / 1000) / 30 * 60).toFixed(1);
+            if (simRoute) map.removeLayer(simRoute);
+            simRoute = L.geoJSON(r.geometry, { pane: 'paneRute', style: { color: '#d97706', weight: 5, dashArray: '8,8' } }).addTo(map);
+            map.fitBounds(simRoute.getBounds(), { padding: [50, 50] });
+            box.innerHTML = `${infoAlih}
+              <div>Posko Direkomendasikan: <b class="text-blue-700">${terdekat.nama}</b></div>
+              <div>Jarak: <b>${km} km</b> • Estimasi: <b>${mnt} menit</b></div>
+              <div class="text-[11px] text-slate-600 mt-0.5">Kapasitas: <b>${terdekat.terisi_saat_ini}/${terdekat.kapasitas_maks} jiwa</b> (Sisa: <b class="text-emerald-700">${terdekat.sisa_kapasitas}</b>)</div>
+              <button type="button" onclick="bukaModalEvakuasi({ posko_tes_id: ${terdekat.id}, tujuan_tes: '${String(terdekat.nama).replace(/'/g, "\\'")}', nama_asal: 'Simulasi Titik Peta (${lat.toFixed(4)}, ${lng.toFixed(4)})', jumlah_orang: ${jmlOrg} })" class="mt-2 w-full py-1.5 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] transition">
+                ✓ Pilih Rute Ini &amp; Daftar Pengungsi
+              </button>`;
+          }
+        } catch (err) {
+          box.innerHTML = `${infoAlih}<div>Posko Direkomendasikan: <b class="text-blue-700">${terdekat.nama}</b> (Sisa ${terdekat.sisa_kapasitas} jiwa)</div>
+            <button type="button" onclick="bukaModalEvakuasi({ posko_tes_id: ${terdekat.id}, tujuan_tes: '${String(terdekat.nama).replace(/'/g, "\\'")}', nama_asal: 'Simulasi Titik Peta', jumlah_orang: ${jmlOrg} })" class="mt-2 w-full py-1.5 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px]">✓ Daftar ke Posko Ini</button>`;
         }
         setAksi(null);
       } else {
@@ -1390,12 +1765,17 @@
             lat, lng
           })
         });
-        if (resp.ok) await muatTES();
+        if (resp.ok) {
+          await muatTES();
+          muatRekomendasi(document.getElementById('selectTitikAwal').value);
+        }
       } else {
+        const kecDeteksi = cariKecamatanDariKoordinat(lng, lat) || 'Bandar Lampung';
         resp = await apiFetch('/api/banjir', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             nama_lokasi: document.getElementById('mNama').value || 'Titik Banjir Baru',
+            kecamatan: kecDeteksi,
             keterangan: document.getElementById('mKet').value || 'Input Web GIS',
             periode: periodesCH[indexPeriodeCH] || '2026-10',
             lat, lng
@@ -1404,6 +1784,7 @@
         if (resp.ok) {
           await muatBanjir();
           muatTrenCurahHujan();
+          if (mode === 'admin' && authState.isAdmin) muatMonitoringBanjirJalur();
         }
       }
       if (!resp.ok) {
@@ -1415,13 +1796,308 @@
     }
 
     function toggleLayer(k, v) {
+      if (k === 'kecamatan') {
+        if (layers.kecamatan) v ? layers.kecamatan.addTo(map) : map.removeLayer(layers.kecamatan);
+        if (layers.kecamatanOutline) v ? layers.kecamatanOutline.addTo(map) : map.removeLayer(layers.kecamatanOutline);
+        if (layers.curahHujan) {
+          layers.curahHujan.setStyle({ weight: v ? 1.2 : 0, color: v ? '#0f172a' : 'transparent' });
+        }
+        return;
+      }
       if (!layers[k]) return;
       v ? layers[k].addTo(map) : map.removeLayer(layers[k]);
       if (layers.sungai && map.hasLayer(layers.sungai) && layers.sungai.bringToFront) layers.sungai.bringToFront();
       if (layers.rute && map.hasLayer(layers.rute) && layers.rute.bringToFront) layers.rute.bringToFront();
       if (layers.titikAwal && map.hasLayer(layers.titikAwal) && layers.titikAwal.bringToFront) layers.titikAwal.bringToFront();
     }
-    function resetView() { syncMapSize(); map.setView([-5.425, 105.265], 12); }
+    function resetView() {
+      syncMapSize();
+      if (adminHighlightJalurLayer) { map.removeLayer(adminHighlightJalurLayer); adminHighlightJalurLayer = null; }
+      if (adminHighlightBanjirLayer) { map.removeLayer(adminHighlightBanjirLayer); adminHighlightBanjirLayer = null; }
+      map.setView([-5.425, 105.265], 12);
+    }
+
+    // =========================================================
+    // FITUR PUBLIK: PILIH RUTE EVAKUASI & INPUT JUMLAH PENGUNGSI
+    // =========================================================
+    function setJumlahEvak(n) {
+      const inp = document.getElementById('evakJumlahOrang');
+      if (inp) inp.value = n;
+    }
+
+    function bukaModalEvakuasi(opts = {}) {
+      const posko = (opts.posko_tes_id && tesById[opts.posko_tes_id]) || (opts.tujuan_tes && tesByName[opts.tujuan_tes]) || null;
+      const poskoId = posko ? posko.id : (opts.posko_tes_id || '');
+      const namaTes = posko ? posko.nama : (opts.tujuan_tes || 'Posko TES');
+      const kapMaks = posko ? posko.kapasitas_maks : 350;
+      const terisi = posko ? posko.terisi_saat_ini : 0;
+      const sisa = posko ? posko.sisa_kapasitas : 350;
+      const status = posko ? posko.status_operasional : 'Aktif';
+      const pct = Math.min(100, Math.round((terisi / Math.max(1, kapMaks)) * 100));
+      const penuh = (status !== 'Aktif' || sisa <= 0);
+
+      document.getElementById('evakPoskoId').value = poskoId;
+      document.getElementById('evakTujuanTes').value = namaTes;
+      document.getElementById('evakTitikAwalId').value = opts.titik_awal_id || document.getElementById('selectTitikAwal')?.value || '';
+      document.getElementById('evakNamaAsal').value = opts.nama_asal || 'Lokasi Warga';
+      document.getElementById('evakPoskoNamaLabel').innerText = namaTes;
+      document.getElementById('evakAsalLabel').innerText = 'Asal: ' + (opts.nama_asal || 'Lokasi Warga');
+      document.getElementById('evakTerisiText').innerText = `Terisi: ${terisi} / ${kapMaks} jiwa (${pct}%)`;
+      document.getElementById('evakSisaText').innerText = `Sisa: ${sisa} jiwa`;
+      document.getElementById('evakSisaText').className = penuh ? 'text-rose-600 font-bold' : 'text-emerald-700 font-bold';
+
+      const bar = document.getElementById('evakProgressBar');
+      bar.style.width = `${pct}%`;
+      bar.className = `h-full transition-all ${penuh ? 'bg-rose-600' : (pct >= 75 ? 'bg-amber-500' : 'bg-emerald-500')}`;
+
+      const badge = document.getElementById('evakStatusBadge');
+      badge.innerText = penuh ? 'PENUH / DIALIHKAN' : 'Aktif & Tersedia';
+      badge.className = penuh
+        ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800'
+        : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800';
+
+      const defaultJml = opts.jumlah_orang || parseInt(document.getElementById('inputJumlahOrangDSS')?.value || '1', 10) || 1;
+      document.getElementById('evakJumlahOrang').value = Math.max(1, defaultJml);
+
+      const alertBox = document.getElementById('evakAlertBox');
+      if (penuh) {
+        const alts = daftarTES.filter(t => t.id !== poskoId && t.status_operasional === 'Aktif' && t.sisa_kapasitas > 0)
+          .sort((a, b) => b.sisa_kapasitas - a.sisa_kapasitas);
+        tampilPeringatanPengalihanEvakuasi(
+          `Posko ${namaTes} sudah PENUH (${terisi}/${kapMaks} jiwa). Silakan pilih posko alternatif yang masih tersedia di bawah ini:`,
+          alts.map(a => ({ posko_tes_id: a.id, nama_tes: a.nama, sisa_kapasitas: a.sisa_kapasitas, kapasitas_maks: a.kapasitas_maks }))
+        );
+      } else {
+        alertBox.classList.add('hidden');
+        alertBox.innerHTML = '';
+      }
+
+      document.getElementById('modalEvakuasiWarga').classList.remove('hidden');
+    }
+
+    function tutupModalEvakuasi() {
+      document.getElementById('modalEvakuasiWarga').classList.add('hidden');
+    }
+
+    function tampilPeringatanPengalihanEvakuasi(pesan, alternatifList = []) {
+      const alertBox = document.getElementById('evakAlertBox');
+      alertBox.classList.remove('hidden');
+      alertBox.className = 'p-3 rounded-xl text-xs space-y-2 bg-amber-50 border border-amber-300 text-amber-900';
+      const btns = (alternatifList || []).slice(0, 3).map(a => `
+        <button type="button" onclick="alihkanPoskoEvakuasi(${a.posko_tes_id}, '${String(a.nama_tes).replace(/'/g, "\\'")}')" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] transition">
+          <span>→ Alihkan ke ${a.nama_tes}</span>
+          <span class="bg-white/20 px-1.5 py-0.5 rounded text-[10px]">Sisa ${a.sisa_kapasitas} jiwa</span>
+        </button>
+      `).join('');
+      alertBox.innerHTML = `<div class="font-bold text-rose-700">⚠ ${pesan}</div>${btns ? `<div class="space-y-1.5 pt-1">${btns}</div>` : ''}`;
+    }
+
+    function alihkanPoskoEvakuasi(poskoId, namaTes) {
+      bukaModalEvakuasi({
+        posko_tes_id: poskoId,
+        tujuan_tes: namaTes,
+        titik_awal_id: document.getElementById('evakTitikAwalId').value,
+        nama_asal: document.getElementById('evakNamaAsal').value,
+        jumlah_orang: parseInt(document.getElementById('evakJumlahOrang').value || '1', 10) || 1,
+      });
+    }
+
+    async function kirimPilihRuteEvakuasi(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btnSubmitEvakuasi');
+      btn.disabled = true;
+      btn.innerText = 'Menyimpan...';
+
+      try {
+        const jml = parseInt(document.getElementById('evakJumlahOrang').value || '1', 10);
+        const titikAwalId = document.getElementById('evakTitikAwalId').value;
+        const payload = {
+          posko_tes_id: document.getElementById('evakPoskoId').value || null,
+          tujuan_tes: document.getElementById('evakTujuanTes').value,
+          titik_awal_id: titikAwalId ? parseInt(titikAwalId, 10) : null,
+          nama_asal: document.getElementById('evakNamaAsal').value,
+          nama_koordinator: document.getElementById('evakKoordinator').value.trim() || 'Perwakilan Warga',
+          jumlah_orang: jml,
+        };
+
+        const resp = await apiFetch('/api/evakuasi/pilih-rute', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const json = await resp.json();
+
+        if (!resp.ok) {
+          tampilPeringatanPengalihanEvakuasi(json.message || 'Kapasitas Posko TES tidak mencukupi.', json.alternatif_rekomendasi || []);
+          await muatTES();
+          if (titikAwalId) await muatRekomendasi(titikAwalId, false);
+          return;
+        }
+
+        tutupModalEvakuasi();
+        const notif = document.getElementById('notifEvakuasiWarga');
+        if (notif) {
+          notif.classList.remove('hidden');
+          notif.className = json.auto_penuh
+            ? 'p-2.5 rounded-lg text-[11px] font-semibold bg-amber-50 border border-amber-300 text-amber-900'
+            : 'p-2.5 rounded-lg text-[11px] font-semibold bg-emerald-50 border border-emerald-300 text-emerald-800';
+          notif.innerHTML = `✓ ${json.message}`;
+        }
+
+        await muatTES();
+        const selVal = document.getElementById('selectTitikAwal')?.value;
+        if (selVal) await muatRekomendasi(selVal, false);
+        if (mode === 'admin' && authState.isAdmin) {
+          muatRingkasanEvakuasiAdmin();
+        }
+      } catch (err) {
+        tampilPeringatanPengalihanEvakuasi('Gagal terhubung ke server saat mendaftarkan evakuasi.', []);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Konfirmasi & Isi Kapasitas TES';
+      }
+    }
+
+    // =========================================================
+    // FITUR ADMIN: MONITORING BANJIR DI JALUR EVAKUASI & RESET KAPASITAS
+    // =========================================================
+    async function muatRingkasanEvakuasiAdmin() {
+      const box = document.getElementById('adminRingkasanEvakuasi');
+      if (!box) return;
+      try {
+        const data = await fetchJsonSafe('/api/evakuasi/ringkasan');
+        const rows = (data.poskos || []).map(p => {
+          const penuh = (p.status_operasional !== 'Aktif' || p.sisa_kapasitas <= 0);
+          return `<div class="flex items-center justify-between text-[10px] py-0.5 border-b border-slate-100 last:border-0">
+            <span class="font-semibold truncate text-slate-700">${p.nama_tes}</span>
+            <span class="font-bold shrink-0 ${penuh ? 'text-rose-600' : 'text-emerald-700'}">${p.terisi_saat_ini}/${p.kapasitas_maks} ${penuh ? '(PENUH)' : ''}</span>
+          </div>`;
+        }).join('');
+        box.innerHTML = `
+          <div class="flex items-center justify-between font-bold text-[#0b2545] pb-1 mb-1 border-b border-slate-200">
+            <span>Total Terisi: ${data.total_terisi} / ${data.total_kapasitas_maks} jiwa</span>
+            <span class="text-[10px] text-slate-500">${data.total_registrasi} lapor</span>
+          </div>
+          ${rows}`;
+      } catch (e) {
+        box.innerHTML = '<span class="text-slate-400">Gagal memuat ringkasan kapasitas.</span>';
+      }
+    }
+
+    async function resetKapasitasTES(id = 0) {
+      if (!authState.isAdmin) {
+        bukaModalLoginAdmin('admin_mode');
+        return;
+      }
+      const resp = await apiFetch(`/api/admin/tes/${id}/reset-kapasitas`, { method: 'POST' });
+      if (!resp.ok) {
+        bukaModalLoginAdmin('admin_mode', 'Sesi Admin dibutuhkan untuk mereset kapasitas Posko TES.');
+        return;
+      }
+      await muatTES();
+      const selVal = document.getElementById('selectTitikAwal')?.value;
+      if (selVal) await muatRekomendasi(selVal, false);
+      muatRingkasanEvakuasiAdmin();
+    }
+
+    async function muatMonitoringBanjirJalur() {
+      if (!authState.isAdmin) return;
+      const listEl = document.getElementById('adminListBanjirJalur');
+      const sumEl = document.getElementById('adminSummaryBanjirJalur');
+      const badgeEl = document.getElementById('adminBadgeBanjirJalur');
+      if (!listEl) return;
+
+      const radius = document.getElementById('adminRadiusJalur')?.value || '300';
+      const hanyaUtama = document.getElementById('adminFilterRuteUtama')?.checked ? '1' : '0';
+
+      try {
+        const resp = await apiFetch(`/api/admin/monitoring-banjir-jalur?radius_m=${radius}&hanya_utama=${hanyaUtama}`);
+        if (!resp.ok) return;
+        const data = await resp.json();
+        const r = data.ringkasan;
+        lastMonitoringJalurData = data.jalur || [];
+
+        if (badgeEl) {
+          badgeEl.innerText = `${r.total_kejadian_banjir_di_jalur} Titik di Jalur`;
+        }
+        if (sumEl) {
+          sumEl.innerHTML = `
+            <div class="bg-rose-50 border border-rose-200 rounded-lg py-1.5 px-1">
+              <div class="text-sm font-extrabold text-rose-700">${r.jalur_terdampak}</div>
+              <div class="text-[9px] font-semibold text-rose-800">Jalur Terdampak</div>
+            </div>
+            <div class="bg-amber-50 border border-amber-200 rounded-lg py-1.5 px-1">
+              <div class="text-sm font-extrabold text-amber-700">${r.total_kejadian_banjir_di_jalur}</div>
+              <div class="text-[9px] font-semibold text-amber-800">Kejadian Banjir</div>
+            </div>
+            <div class="bg-emerald-50 border border-emerald-200 rounded-lg py-1.5 px-1">
+              <div class="text-sm font-extrabold text-emerald-700">${r.jalur_aman}</div>
+              <div class="text-[9px] font-semibold text-emerald-800">Jalur Aman</div>
+            </div>`;
+        }
+
+        if (!lastMonitoringJalurData.length) {
+          listEl.innerHTML = '<div class="text-[11px] text-slate-400">Tidak ada jalur evakuasi ditemukan.</div>';
+          return;
+        }
+
+        listEl.innerHTML = lastMonitoringJalurData.map((j, idx) => {
+          const isBerat = j.jumlah_titik_banjir >= 3;
+          const isWaspada = j.jumlah_titik_banjir > 0 && j.jumlah_titik_banjir < 3;
+          const badgeCls = isBerat
+            ? 'bg-rose-600 text-white'
+            : (isWaspada ? 'bg-amber-500 text-white' : 'bg-emerald-600 text-white');
+          const detailBanjir = j.titik_banjir.slice(0, 3).map(b =>
+            `<div class="text-[10px] text-slate-600 truncate">• ${b.nama_lokasi} (${b.tahun_kejadian}, ${b.tinggi_air_cm} cm, ~${b.jarak_meter}m)</div>`
+          ).join('') + (j.titik_banjir.length > 3 ? `<div class="text-[9px] text-rose-600 font-semibold">+ ${j.titik_banjir.length - 3} titik banjir lainnya...</div>` : '');
+
+          return `
+            <div onclick="fokusJalurBanjir(${idx})" class="p-2 rounded-lg border cursor-pointer transition ${isBerat ? 'bg-rose-50/70 border-rose-200 hover:border-rose-400' : (isWaspada ? 'bg-amber-50/50 border-amber-200 hover:border-amber-400' : 'bg-slate-50 border-slate-200 hover:border-slate-400')}">
+              <div class="flex items-center justify-between gap-1.5">
+                <span class="text-[11px] font-bold text-[#0b2545] truncate">${j.nama_asal} → ${j.tujuan_tes}</span>
+                <span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold shrink-0 ${badgeCls}">${j.jumlah_titik_banjir} Banjir</span>
+              </div>
+              <div class="text-[10px] text-slate-500 mt-0.5">
+                ${j.peringkat_alternatif === 1 ? 'Rute Utama' : 'Alt #' + j.peringkat_alternatif} • ${j.jarak_km} km • <b>${j.status_jalur}</b>
+              </div>
+              ${detailBanjir ? `<div class="mt-1 pt-1 border-t border-slate-200/70 space-y-0.5">${detailBanjir}</div>` : ''}
+            </div>`;
+        }).join('');
+      } catch (e) {
+        listEl.innerHTML = '<div class="text-[11px] text-rose-600">Gagal memuat pantauan banjir di jalur evakuasi.</div>';
+      }
+    }
+
+    function fokusJalurBanjir(idx) {
+      const j = lastMonitoringJalurData[idx];
+      if (!j || !j.geometry) return;
+      syncMapSize();
+      if (adminHighlightJalurLayer) map.removeLayer(adminHighlightJalurLayer);
+      if (adminHighlightBanjirLayer) map.removeLayer(adminHighlightBanjirLayer);
+
+      const warna = j.jumlah_titik_banjir >= 3 ? '#dc2626' : (j.jumlah_titik_banjir > 0 ? '#d97706' : '#059669');
+      adminHighlightJalurLayer = L.geoJSON(j.geometry, {
+        pane: 'paneRute',
+        style: { color: warna, weight: 7, opacity: 0.95 }
+      }).addTo(map);
+
+      if (j.titik_banjir && j.titik_banjir.length > 0) {
+        const markers = j.titik_banjir.map(b =>
+          L.circleMarker([b.lat, b.lng], {
+            pane: 'paneRute',
+            radius: 10,
+            color: '#991b1b',
+            weight: 3,
+            fillColor: '#f43f5e',
+            fillOpacity: 0.55
+          }).bindPopup(`<div class="text-xs"><b class="text-rose-700">${b.nama_lokasi}</b><br>Kec: ${b.kecamatan} (${b.tahun_kejadian})<br>Tinggi Air: <b>${b.tinggi_air_cm} cm</b> • Jarak ke jalur: <b>${b.jarak_meter} m</b></div>`)
+        );
+        adminHighlightBanjirLayer = L.layerGroup(markers).addTo(map);
+      }
+
+      map.fitBounds(adminHighlightJalurLayer.getBounds(), { padding: [70, 70] });
+      adminHighlightJalurLayer.bindPopup(`<div class="text-xs"><b class="text-[#0b2545]">${j.nama_asal} → ${j.tujuan_tes}</b><br>Status: <b>${j.status_jalur}</b> (${j.jumlah_titik_banjir} titik banjir dalam radius)</div>`).openPopup();
+    }
 
     // =========================================================
     // DINAMIS TIME-SERIES CURAH HUJAN CHIRPS (KOROPLET + SLIDER + CHART.JS + DEMO)
@@ -1586,7 +2262,7 @@
     async function muatCurahHujan(periodeDipilih = null) {
       if (!map.getPane('paneChoropleth')) {
         map.createPane('paneChoropleth');
-        map.getPane('paneChoropleth').style.zIndex = 396;
+        map.getPane('paneChoropleth').style.zIndex = 406;
       }
 
       const url = periodeDipilih ? `/api/curah-hujan?periode=${encodeURIComponent(periodeDipilih)}` : '/api/curah-hujan';
@@ -1630,11 +2306,12 @@
       if (layers.curahHujan) map.removeLayer(layers.curahHujan);
       const opasitas = (parseInt(document.getElementById('sliderOpasitasCH')?.value || '72', 10)) / 100;
 
+      const showBatasKec = document.getElementById('chkLayerKecamatan')?.checked !== false;
       layers.curahHujan = L.geoJSON(data, {
         pane: 'paneChoropleth',
         style: f => ({
-          color: '#0f172a',
-          weight: 1.2,
+          color: showBatasKec ? '#0f172a' : 'transparent',
+          weight: showBatasKec ? 1.2 : 0,
           fillColor: warnaCurahHujan(Number(f.properties.curah_hujan_mm || 0)),
           fillOpacity: opasitas
         }),

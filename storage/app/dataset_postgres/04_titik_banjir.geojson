@@ -1,44 +1,1031 @@
 {
-"type": "FeatureCollection",
-"name": "04_titik_banjir",
-"crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" } },
-"features": [
-{ "type": "Feature", "properties": { "id": 1, "nama_lokas": "Jl. Ryacudu / Perum Korpri", "kecamatan": "Sukarame", "sumber_dat": "BPBD Maret 2026", "latitude": -5.38214, "longitude": 105.29845 }, "geometry": { "type": "Point", "coordinates": [ 14.766372793702907, -85.527055744660558 ] } },
-{ "type": "Feature", "properties": { "id": 2, "nama_lokas": "Jl. Endro Suratmin", "kecamatan": "Sukarame", "sumber_dat": "BPBD Maret 2026", "latitude": -5.3891, "longitude": 105.2912 }, "geometry": { "type": "Point", "coordinates": [ 14.766372000197324, -85.527055679665196 ] } },
-{ "type": "Feature", "properties": { "id": 3, "nama_lokas": "Jl. Pulau Sebesi", "kecamatan": "Sukarame", "sumber_dat": "BPBD Maret 2026", "latitude": -5.3915, "longitude": 105.2856 }, "geometry": { "type": "Point", "coordinates": [ 14.766371728026687, -85.527055629570583 ] } },
-{ "type": "Feature", "properties": { "id": 4, "nama_lokas": "Perumahan Permata Biru Sukarame", "kecamatan": "Sukarame", "sumber_dat": "BPBD Maret 2026", "latitude": -5.3768, "longitude": 105.2943 }, "geometry": { "type": "Point", "coordinates": [ 14.76637340706144, -85.527055707796848 ] } },
-{ "type": "Feature", "properties": { "id": 5, "nama_lokas": "Kawasan Way Dadi / UIN Raden Intan", "kecamatan": "Sukarame", "sumber_dat": "BBWS 2018-2025", "latitude": -5.3802, "longitude": 105.3015 }, "geometry": { "type": "Point", "coordinates": [ 14.76637301439923, -85.527055771967326 ] } },
-{ "type": "Feature", "properties": { "id": 6, "nama_lokas": "Jl. Z.A. Pagar Alam (Depan Terminal Rajabasa)", "kecamatan": "Rajabasa", "sumber_dat": "BPBD Maret 2026", "latitude": -5.3608, "longitude": 105.2425 }, "geometry": { "type": "Point", "coordinates": [ 14.766375263274602, -85.527055245816896 ] } },
-{ "type": "Feature", "properties": { "id": 7, "nama_lokas": "Jl. Pramuka / Rajabasa Nunyai", "kecamatan": "Rajabasa", "sumber_dat": "BPBD Maret 2026", "latitude": -5.3794, "longitude": 105.2465 }, "geometry": { "type": "Point", "coordinates": [ 14.766373131753289, -85.527055280856828 ] } },
-{ "type": "Feature", "properties": { "id": 8, "nama_lokas": "Kawasan Nunyai / Jl. Komarudin", "kecamatan": "Rajabasa", "sumber_dat": "BPBD Maret 2026", "latitude": -5.3689, "longitude": 105.2498 }, "geometry": { "type": "Point", "coordinates": [ 14.7663743324288, -85.527055310708704 ] } },
-{ "type": "Feature", "properties": { "id": 9, "nama_lokas": "Jl. Indra Bangsawan / Rajabasa Raya", "kecamatan": "Rajabasa", "sumber_dat": "BPBD Maret 2026", "latitude": -5.3562, "longitude": 105.2389 }, "geometry": { "type": "Point", "coordinates": [ 14.766375791647569, -85.527055213837585 ] } },
-{ "type": "Feature", "properties": { "id": 10, "nama_lokas": "Kawasan Bawah Flyover Natar-Rajabasa", "kecamatan": "Rajabasa", "sumber_dat": "BBWS 2018-2025", "latitude": -5.3534, "longitude": 105.2351 }, "geometry": { "type": "Point", "coordinates": [ 14.76637611401938, -85.527055180006556 ] } },
-{ "type": "Feature", "properties": { "id": 11, "nama_lokas": "Jl. Ki Maja / Way Halim Permai", "kecamatan": "Way Halim", "sumber_dat": "BPBD Maret 2026", "latitude": -5.3845, "longitude": 105.2789 }, "geometry": { "type": "Point", "coordinates": [ 14.766372532644581, -85.527055569996492 ] } },
-{ "type": "Feature", "properties": { "id": 12, "nama_lokas": "Jl. Soekarno Hatta (Bypass Way Halim)", "kecamatan": "Way Halim", "sumber_dat": "BBWS 2018-2025", "latitude": -5.3785, "longitude": 105.2841 }, "geometry": { "type": "Point", "coordinates": [ 14.766373217193038, -85.527055616650671 ] } },
-{ "type": "Feature", "properties": { "id": 13, "nama_lokas": "Kawasan PKOR Way Halim (Sisi Rendah)", "kecamatan": "Way Halim", "sumber_dat": "BPBD Maret 2026", "latitude": -5.3862, "longitude": 105.2824 }, "geometry": { "type": "Point", "coordinates": [ 14.766372336360556, -85.527055601188763 ] } },
-{ "type": "Feature", "properties": { "id": 14, "nama_lokas": "Jl. Sultan Agung / Sepang Jaya", "kecamatan": "Way Halim", "sumber_dat": "BPBD Maret 2026", "latitude": -5.3812, "longitude": 105.2685 }, "geometry": { "type": "Point", "coordinates": [ 14.766372915355804, -85.527055477246975 ] } },
-{ "type": "Feature", "properties": { "id": 15, "nama_lokas": "Perumnas Way Halim / Jl. Griya Utama", "kecamatan": "Way Halim", "sumber_dat": "BPBD Maret 2026", "latitude": -5.3898, "longitude": 105.2752 }, "geometry": { "type": "Point", "coordinates": [ 14.766371927542464, -85.527055536762617 ] } },
-{ "type": "Feature", "properties": { "id": 16, "nama_lokas": "Kawasan Campang Raya", "kecamatan": "Sukabumi", "sumber_dat": "BPBD Maret 2026", "latitude": -5.4051, "longitude": 105.3021 }, "geometry": { "type": "Point", "coordinates": [ 14.766370163137438, -85.527055776415793 ] } },
-{ "type": "Feature", "properties": { "id": 17, "nama_lokas": "Jl. Pangeran Tirtayasa", "kecamatan": "Sukabumi", "sumber_dat": "BPBD Maret 2026", "latitude": -5.3982, "longitude": 105.3084 }, "geometry": { "type": "Point", "coordinates": [ 14.766370950218084, -85.527055832925612 ] } },
-{ "type": "Feature", "properties": { "id": 18, "nama_lokas": "Kawasan Nusantara Permai Sukabumi", "kecamatan": "Sukabumi", "sumber_dat": "BPBD Maret 2026", "latitude": -5.3945, "longitude": 105.3142 }, "geometry": { "type": "Point", "coordinates": [ 14.766371371141432, -85.527055884853681 ] } },
-{ "type": "Feature", "properties": { "id": 19, "nama_lokas": "Jl. Ridwan Rais / Kalibalau Kencana", "kecamatan": "Sukabumi", "sumber_dat": "BPBD Maret 2026", "latitude": -5.4018, "longitude": 105.2896 }, "geometry": { "type": "Point", "coordinates": [ 14.766370546832201, -85.527055664913647 ] } },
-{ "type": "Feature", "properties": { "id": 20, "nama_lokas": "DAS Way Galih / Sukabumi Indah", "kecamatan": "Sukabumi", "sumber_dat": "BBWS 2018-2025", "latitude": -5.3964, "longitude": 105.2978 }, "geometry": { "type": "Point", "coordinates": [ 14.766371161276805, -85.527055738335349 ] } },
-{ "type": "Feature", "properties": { "id": 21, "nama_lokas": "Jl. Hayam Wuruk / Kedamaian", "kecamatan": "Kedamaian", "sumber_dat": "BPBD Maret 2026", "latitude": -5.4089, "longitude": 105.2764 }, "geometry": { "type": "Point", "coordinates": [ 14.766369740083183, -85.527055546780787 ] } },
-{ "type": "Feature", "properties": { "id": 22, "nama_lokas": "Jl. Antasari (Bawah Flyover Kalibalok)", "kecamatan": "Kedamaian", "sumber_dat": "BPBD Maret 2026", "latitude": -5.4032, "longitude": 105.2815 }, "geometry": { "type": "Point", "coordinates": [ 14.766370390329154, -85.527055592531028 ] } },
-{ "type": "Feature", "properties": { "id": 23, "nama_lokas": "Kawasan Bumi Asri Kedamaian", "kecamatan": "Kedamaian", "sumber_dat": "BPBD Maret 2026", "latitude": -5.4124, "longitude": 105.2839 }, "geometry": { "type": "Point", "coordinates": [ 14.766369335830841, -85.527055613626572 ] } },
-{ "type": "Feature", "properties": { "id": 24, "nama_lokas": "Jl. Gajah Mada / Tanjung Agung Raya", "kecamatan": "Kedamaian", "sumber_dat": "BPBD Maret 2026", "latitude": -5.4112, "longitude": 105.2718 }, "geometry": { "type": "Point", "coordinates": [ 14.766369478894175, -85.527055505619643 ] } },
-{ "type": "Feature", "properties": { "id": 25, "nama_lokas": "Bantaran Way Balau Kedamaian", "kecamatan": "Kedamaian", "sumber_dat": "BBWS 2018-2025", "latitude": -5.4156, "longitude": 105.2782 }, "geometry": { "type": "Point", "coordinates": [ 14.766368972109007, -85.527055562609746 ] } },
-{ "type": "Feature", "properties": { "id": 26, "nama_lokas": "Bantaran Way Kuala / Enggal", "kecamatan": "Enggal", "sumber_dat": "BBWS 2018-2025", "latitude": -5.4211, "longitude": 105.2634 }, "geometry": { "type": "Point", "coordinates": [ 14.766368349305333, -85.527055430247628 ] } },
-{ "type": "Feature", "properties": { "id": 27, "nama_lokas": "Jl. Jenderal Sudirman / Rawa Laut", "kecamatan": "Enggal", "sumber_dat": "BPBD Maret 2026", "latitude": -5.4238, "longitude": 105.2681 }, "geometry": { "type": "Point", "coordinates": [ 14.766368037961714, -85.527055472119144 ] } },
-{ "type": "Feature", "properties": { "id": 28, "nama_lokas": "Jl. Tulang Bawang / Enggal", "kecamatan": "Enggal", "sumber_dat": "BPBD Maret 2026", "latitude": -5.4195, "longitude": 105.2612 }, "geometry": { "type": "Point", "coordinates": [ 14.766368533531127, -85.527055410660481 ] } },
-{ "type": "Feature", "properties": { "id": 29, "nama_lokas": "Kawasan Pelita / Pahoman", "kecamatan": "Enggal", "sumber_dat": "BPBD Maret 2026", "latitude": -5.4264, "longitude": 105.2659 }, "geometry": { "type": "Point", "coordinates": [ 14.766367741299305, -85.527055452378576 ] } },
-{ "type": "Feature", "properties": { "id": 30, "nama_lokas": "Jl. Kartini / Tanjungkarang Pusat", "kecamatan": "Tanjungkarang Pusat", "sumber_dat": "BPBD Maret 2026", "latitude": -5.4148, "longitude": 105.2589 }, "geometry": { "type": "Point", "coordinates": [ 14.766369072745269, -85.527055390293569 ] } },
-{ "type": "Feature", "properties": { "id": 31, "nama_lokas": "Jl. Raden Intan / Simpur Center", "kecamatan": "Tanjungkarang Pusat", "sumber_dat": "BPBD Maret 2026", "latitude": -5.4172, "longitude": 105.2598 }, "geometry": { "type": "Point", "coordinates": [ 14.766368797530395, -85.527055398242751 ] } },
-{ "type": "Feature", "properties": { "id": 32, "nama_lokas": "Jl. Teuku Umar / Pasir Gintung", "kecamatan": "Tanjungkarang Pusat", "sumber_dat": "BPBD Maret 2026", "latitude": -5.4065, "longitude": 105.2564 }, "geometry": { "type": "Point", "coordinates": [ 14.766370024242704, -85.527055368272201 ] } },
-{ "type": "Feature", "properties": { "id": 33, "nama_lokas": "Kawasan Kaliawi / Tanjungkarang Pusat", "kecamatan": "Tanjungkarang Pusat", "sumber_dat": "BPBD Maret 2026", "latitude": -5.4119, "longitude": 105.2512 }, "geometry": { "type": "Point", "coordinates": [ 14.766369408393034, -85.527055321639935 ] } },
-{ "type": "Feature", "properties": { "id": 34, "nama_lokas": "Jl. Imam Bonjol / Tanjungkarang Barat", "kecamatan": "Tanjungkarang Barat", "sumber_dat": "BPBD Maret 2026", "latitude": -5.4023, "longitude": 105.2421 }, "geometry": { "type": "Point", "coordinates": [ 14.766370511827754, -85.527055240729254 ] } },
-{ "type": "Feature", "properties": { "id": 35, "nama_lokas": "Kawasan Gedong Air / Sukadanaham", "kecamatan": "Tanjungkarang Barat", "sumber_dat": "BPBD Maret 2026", "latitude": -5.4081, "longitude": 105.2368 }, "geometry": { "type": "Point", "coordinates": [ 14.766369850225894, -85.527055193189398 ] } },
-{ "type": "Feature", "properties": { "id": 36, "nama_lokas": "Jl. Cut Nyak Dien / Durian Payung", "kecamatan": "Tanjungkarang Barat", "sumber_dat": "BPBD Maret 2026", "latitude": -5.4159, "longitude": 105.2475 }, "geometry": { "type": "Point", "coordinates": [ 14.766368952137007, -85.527055288453525 ] } },
-{ "type": "Feature", "properties": { "id": 37, "nama_lokas": "Kawasan Kelapa Tiga Permai", "kecamatan": "Tanjungkarang Barat", "sumber_dat": "BPBD Maret 2026", "latitude": -5.4104, "longitude": 105.2449 }, "geometry": { "type": "Point", "coordinates": [ 14.766369583089197, -85.5270552654369 ] } }
-]
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 1,
+        "Tahun": 2023,
+        "Kecamatan": "ENGGAL",
+        "Lokasi": "Jl. Raden Intan / Simpur Center",
+        "Keterangan": "BPBD Maret 2026 (Kalibrasi Historis 2023)",
+        "Kategori": "Dataset Primer GeoJSON (37 Titik)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2598,
+          -5.4172
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 2,
+        "Tahun": 2023,
+        "Kecamatan": "KEDAMAIAN",
+        "Lokasi": "Kel. Kota Baru / Kebon Jeruk",
+        "Keterangan": "Rekap BPBD & Media Lokal 2023",
+        "Kategori": "Referensi Historis BPBD/Media"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2725,
+          -5.4055
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 3,
+        "Tahun": 2023,
+        "Kecamatan": "KEDATON",
+        "Lokasi": "Kel. Sidodadi / Aliran Way Kuala",
+        "Keterangan": "Rekap BPBD & Media Lokal 2023",
+        "Kategori": "Referensi Historis BPBD/Media"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2635,
+          -5.3835
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 4,
+        "Tahun": 2023,
+        "Kecamatan": "PANJANG",
+        "Lokasi": "Kel. Panjang Utara / Way Lunik",
+        "Keterangan": "BPBD Bandar Lampung (Pesisir Panjang 2023)",
+        "Kategori": "Referensi Historis BPBD/Media"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.3185,
+          -5.4651
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 5,
+        "Tahun": 2023,
+        "Kecamatan": "RAJABASA",
+        "Lokasi": "Jl. Pramuka / Rajabasa Nunyai",
+        "Keterangan": "BPBD Maret 2026 (Kalibrasi Historis 2023)",
+        "Kategori": "Dataset Primer GeoJSON (37 Titik)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2465,
+          -5.3794
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 6,
+        "Tahun": 2023,
+        "Kecamatan": "RAJABASA",
+        "Lokasi": "Kawasan Bawah Flyover Natar-Rajabasa",
+        "Keterangan": "BBWS 2018-2025 (Kalibrasi Historis 2023)",
+        "Kategori": "Dataset Primer GeoJSON (37 Titik)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2351,
+          -5.3534
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 7,
+        "Tahun": 2023,
+        "Kecamatan": "SUKARAME",
+        "Lokasi": "Jl. Ryacudu / Perum Korpri",
+        "Keterangan": "BPBD Maret 2026 (Kalibrasi Historis 2023)",
+        "Kategori": "Dataset Primer GeoJSON (37 Titik)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.29845,
+          -5.38214
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 8,
+        "Tahun": 2023,
+        "Kecamatan": "SUKARAME",
+        "Lokasi": "Perumahan Permata Biru Sukarame",
+        "Keterangan": "BPBD Maret 2026 (Kalibrasi Historis 2023)",
+        "Kategori": "Dataset Primer GeoJSON (37 Titik)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2943,
+          -5.3768
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 9,
+        "Tahun": 2023,
+        "Kecamatan": "TANJUNGSENANG",
+        "Lokasi": "Kel. Tanjung Senang / Jl. Ratu Dibalau",
+        "Keterangan": "Rekap BPBD & Media Lokal 2023",
+        "Kategori": "Referensi Historis BPBD/Media"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2845,
+          -5.3525
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 10,
+        "Tahun": 2023,
+        "Kecamatan": "TELUKBETUNG SELATAN",
+        "Lokasi": "Kel. Pesawahan / Pesisir Teluk Betung",
+        "Keterangan": "BPBD Bandar Lampung (Rob & Luapan Sungai 2023)",
+        "Kategori": "Referensi Historis BPBD/Media"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2654,
+          -5.4455
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 11,
+        "Tahun": 2023,
+        "Kecamatan": "WAY HALIM",
+        "Lokasi": "Kawasan PKOR Way Halim (Sisi Rendah)",
+        "Keterangan": "BPBD Maret 2026 (Kalibrasi Historis 2023)",
+        "Kategori": "Dataset Primer GeoJSON (37 Titik)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2824,
+          -5.3862
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 12,
+        "Tahun": 2024,
+        "Kecamatan": "BUMIWARAS",
+        "Lokasi": "Kel. Bumi Waras / Garuntang",
+        "Keterangan": "Pusdalops BPBD & ANTARA Lampung (Feb 2024)",
+        "Kategori": "Referensi Historis BPBD/Media"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2789,
+          -5.4438
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 13,
+        "Tahun": 2024,
+        "Kecamatan": "KEDAMAIAN",
+        "Lokasi": "Jl. Antasari (Bawah Flyover Kalibalok)",
+        "Keterangan": "BPBD Maret 2026 (Kalibrasi Historis 2024)",
+        "Kategori": "Dataset Primer GeoJSON (37 Titik)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2815,
+          -5.4032
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 14,
+        "Tahun": 2024,
+        "Kecamatan": "KEDAMAIAN",
+        "Lokasi": "Bantaran Way Balau Kedamaian",
+        "Keterangan": "BBWS 2018-2025 (Kalibrasi Historis 2024)",
+        "Kategori": "Dataset Primer GeoJSON (37 Titik)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2782,
+          -5.4156
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 15,
+        "Tahun": 2024,
+        "Kecamatan": "KEDAMAIAN",
+        "Lokasi": "Jl. Ridwan Rais / Kalibalau Kencana",
+        "Keterangan": "BPBD Maret 2026 (Kalibrasi Historis 2024)",
+        "Kategori": "Dataset Primer GeoJSON (37 Titik)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2896,
+          -5.4018
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 16,
+        "Tahun": 2024,
+        "Kecamatan": "SUKABUMI",
+        "Lokasi": "Kawasan Campang Raya",
+        "Keterangan": "BPBD Maret 2026 (Kalibrasi Historis 2024)",
+        "Kategori": "Dataset Primer GeoJSON (37 Titik)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.3021,
+          -5.4051
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 17,
+        "Tahun": 2024,
+        "Kecamatan": "TELUKBETUNG SELATAN",
+        "Lokasi": "Kel. Kota Karang / Perwata",
+        "Keterangan": "Pusdalops BPBD & detikSumbagsel (Feb 2024)",
+        "Kategori": "Referensi Historis BPBD/Media"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2495,
+          -5.4555
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 18,
+        "Tahun": 2024,
+        "Kecamatan": "TELUKBETUNG UTARA",
+        "Lokasi": "Kel. Sumur Putri / Kupang Kota",
+        "Keterangan": "Pusdalops BPBD & ANTARA Lampung (Feb 2024)",
+        "Kategori": "Referensi Historis BPBD/Media"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2615,
+          -5.4295
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 19,
+        "Tahun": 2025,
+        "Kecamatan": "ENGGAL",
+        "Lokasi": "Bantaran Way Kuala / Enggal",
+        "Keterangan": "BBWS 2018-2025 (Kalibrasi Historis 2025)",
+        "Kategori": "Dataset Primer GeoJSON (37 Titik)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2634,
+          -5.4211
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 20,
+        "Tahun": 2025,
+        "Kecamatan": "ENGGAL",
+        "Lokasi": "Jl. Tulang Bawang / Enggal",
+        "Keterangan": "BPBD Maret 2026 (Kalibrasi Historis 2025)",
+        "Kategori": "Dataset Primer GeoJSON (37 Titik)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2612,
+          -5.4195
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 21,
+        "Tahun": 2025,
+        "Kecamatan": "ENGGAL",
+        "Lokasi": "Kawasan Pelita / Pahoman",
+        "Keterangan": "BPBD Maret 2026 (Kalibrasi Historis 2025)",
+        "Kategori": "Dataset Primer GeoJSON (37 Titik)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2659,
+          -5.4264
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 22,
+        "Tahun": 2025,
+        "Kecamatan": "KEDAMAIAN",
+        "Lokasi": "Kawasan Bumi Asri Kedamaian",
+        "Keterangan": "BPBD Maret 2026 (Kalibrasi Historis 2025)",
+        "Kategori": "Dataset Primer GeoJSON (37 Titik)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2839,
+          -5.4124
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 23,
+        "Tahun": 2025,
+        "Kecamatan": "KEDATON",
+        "Lokasi": "Jl. Sultan Agung / Sepang Jaya",
+        "Keterangan": "BPBD Maret 2026 (Kalibrasi Historis 2025)",
+        "Kategori": "Dataset Primer GeoJSON (37 Titik)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2685,
+          -5.3812
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 24,
+        "Tahun": 2025,
+        "Kecamatan": "PANJANG",
+        "Lokasi": "Kel. Way Laga / Jl. Soekarno-Hatta",
+        "Keterangan": "Pusdalops PB BPBD (Rekap 16 Kecamatan Jan 2025)",
+        "Kategori": "Referensi Historis BPBD/Media"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.3185,
+          -5.4651
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 25,
+        "Tahun": 2025,
+        "Kecamatan": "SUKABUMI",
+        "Lokasi": "Jl. Pangeran Tirtayasa",
+        "Keterangan": "BPBD Maret 2026 (Kalibrasi Historis 2025)",
+        "Kategori": "Dataset Primer GeoJSON (37 Titik)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.3084,
+          -5.3982
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 26,
+        "Tahun": 2025,
+        "Kecamatan": "SUKABUMI",
+        "Lokasi": "DAS Way Galih / Sukabumi Indah",
+        "Keterangan": "BBWS 2018-2025 (Kalibrasi Historis 2025)",
+        "Kategori": "Dataset Primer GeoJSON (37 Titik)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2978,
+          -5.3964
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 27,
+        "Tahun": 2025,
+        "Kecamatan": "SUKARAME",
+        "Lokasi": "Jl. Endro Suratmin",
+        "Keterangan": "BPBD Maret 2026 (Kalibrasi Historis 2025)",
+        "Kategori": "Dataset Primer GeoJSON (37 Titik)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2912,
+          -5.3891
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 28,
+        "Tahun": 2025,
+        "Kecamatan": "SUKARAME",
+        "Lokasi": "Kawasan Way Dadi / UIN Raden Intan",
+        "Keterangan": "BBWS 2018-2025 (Kalibrasi Historis 2025)",
+        "Kategori": "Dataset Primer GeoJSON (37 Titik)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.3015,
+          -5.3802
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 29,
+        "Tahun": 2025,
+        "Kecamatan": "TANJUNGKARANG BARAT",
+        "Lokasi": "Jl. Imam Bonjol / Tanjungkarang Barat",
+        "Keterangan": "BPBD Maret 2026 (Kalibrasi Historis 2025)",
+        "Kategori": "Dataset Primer GeoJSON (37 Titik)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2421,
+          -5.4023
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 30,
+        "Tahun": 2025,
+        "Kecamatan": "TANJUNGKARANG BARAT",
+        "Lokasi": "Kawasan Gedong Air / Sukadanaham",
+        "Keterangan": "BPBD Maret 2026 (Kalibrasi Historis 2025)",
+        "Kategori": "Dataset Primer GeoJSON (37 Titik)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2368,
+          -5.4081
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 31,
+        "Tahun": 2025,
+        "Kecamatan": "TANJUNGKARANG PUSAT",
+        "Lokasi": "Kawasan Kelapa Tiga Permai",
+        "Keterangan": "BPBD Maret 2026 (Kalibrasi Historis 2025)",
+        "Kategori": "Dataset Primer GeoJSON (37 Titik)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2449,
+          -5.4104
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 32,
+        "Tahun": 2025,
+        "Kecamatan": "TANJUNGKARANG PUSAT",
+        "Lokasi": "Jl. Teuku Umar / Pasir Gintung",
+        "Keterangan": "BPBD Maret 2026 (Kalibrasi Historis 2025)",
+        "Kategori": "Dataset Primer GeoJSON (37 Titik)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2564,
+          -5.4065
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 33,
+        "Tahun": 2025,
+        "Kecamatan": "TANJUNGSENANG",
+        "Lokasi": "Kel. Way Kandis / Perumnas Way Kandis",
+        "Keterangan": "Pusdalops PB BPBD (Rekap 16 Kecamatan Jan 2025)",
+        "Kategori": "Referensi Historis BPBD/Media"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2845,
+          -5.3525
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 34,
+        "Tahun": 2025,
+        "Kecamatan": "WAY HALIM",
+        "Lokasi": "Jl. Ki Maja / Way Halim Permai",
+        "Keterangan": "BPBD Maret 2026 (Kalibrasi Historis 2025)",
+        "Kategori": "Dataset Primer GeoJSON (37 Titik)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2789,
+          -5.3845
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 35,
+        "Tahun": 2026,
+        "Kecamatan": "BUMIWARAS",
+        "Lokasi": "Kel. Bumi Waras / Garuntang",
+        "Keterangan": "BPBD Bandar Lampung (Rekap 16 Kecamatan 2026)",
+        "Kategori": "Validasi Historis BPBD 2026"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2789,
+          -5.4438
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 36,
+        "Tahun": 2026,
+        "Kecamatan": "ENGGAL",
+        "Lokasi": "Jl. Jenderal Sudirman / Rawa Laut",
+        "Keterangan": "BPBD Maret 2026 (Kalibrasi Historis 2026)",
+        "Kategori": "Dataset Primer GeoJSON (37 Titik)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2681,
+          -5.4238
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 37,
+        "Tahun": 2026,
+        "Kecamatan": "ENGGAL",
+        "Lokasi": "Jl. Kartini / Tanjungkarang Pusat",
+        "Keterangan": "BPBD Maret 2026 (Kalibrasi Historis 2026)",
+        "Kategori": "Dataset Primer GeoJSON (37 Titik)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2589,
+          -5.4148
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 38,
+        "Tahun": 2026,
+        "Kecamatan": "KEDAMAIAN",
+        "Lokasi": "Jl. Hayam Wuruk / Kedamaian",
+        "Keterangan": "BPBD Maret 2026 (Kalibrasi Historis 2026)",
+        "Kategori": "Dataset Primer GeoJSON (37 Titik)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2764,
+          -5.4089
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 39,
+        "Tahun": 2026,
+        "Kecamatan": "KEDAMAIAN",
+        "Lokasi": "Jl. Gajah Mada / Tanjung Agung Raya",
+        "Keterangan": "BPBD Maret 2026 (Kalibrasi Historis 2026)",
+        "Kategori": "Dataset Primer GeoJSON (37 Titik)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2718,
+          -5.4112
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 40,
+        "Tahun": 2026,
+        "Kecamatan": "KEDAMAIAN",
+        "Lokasi": "Jl. Pulau Sebesi",
+        "Keterangan": "BPBD Maret 2026 (Kalibrasi Historis 2026)",
+        "Kategori": "Dataset Primer GeoJSON (37 Titik)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2856,
+          -5.3915
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 41,
+        "Tahun": 2026,
+        "Kecamatan": "KEDAMAIAN",
+        "Lokasi": "Kel. Kota Baru / Kebon Jeruk",
+        "Keterangan": "BPBD Bandar Lampung (Rekap 16 Kecamatan 2026)",
+        "Kategori": "Validasi Historis BPBD 2026"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2725,
+          -5.4055
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 42,
+        "Tahun": 2026,
+        "Kecamatan": "KEDATON",
+        "Lokasi": "Kel. Sidodadi / Aliran Way Kuala",
+        "Keterangan": "BPBD Bandar Lampung (Rekap 16 Kecamatan 2026)",
+        "Kategori": "Validasi Historis BPBD 2026"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2635,
+          -5.3835
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 43,
+        "Tahun": 2026,
+        "Kecamatan": "PANJANG",
+        "Lokasi": "Kel. Panjang Utara / Way Lunik",
+        "Keterangan": "BPBD Bandar Lampung (Rekap 16 Kecamatan 2026)",
+        "Kategori": "Validasi Historis BPBD 2026"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.3185,
+          -5.4651
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 44,
+        "Tahun": 2026,
+        "Kecamatan": "RAJABASA",
+        "Lokasi": "Jl. Z.A. Pagar Alam (Depan Terminal Rajabasa)",
+        "Keterangan": "BPBD Maret 2026 (Kalibrasi Historis 2026)",
+        "Kategori": "Dataset Primer GeoJSON (37 Titik)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2425,
+          -5.3608
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 45,
+        "Tahun": 2026,
+        "Kecamatan": "RAJABASA",
+        "Lokasi": "Jl. Indra Bangsawan / Rajabasa Raya",
+        "Keterangan": "BPBD Maret 2026 (Kalibrasi Historis 2026)",
+        "Kategori": "Dataset Primer GeoJSON (37 Titik)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2389,
+          -5.3562
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 46,
+        "Tahun": 2026,
+        "Kecamatan": "SUKABUMI",
+        "Lokasi": "Kawasan Nusantara Permai Sukabumi",
+        "Keterangan": "BPBD Maret 2026 (Kalibrasi Historis 2026)",
+        "Kategori": "Dataset Primer GeoJSON (37 Titik)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.3142,
+          -5.3945
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 47,
+        "Tahun": 2026,
+        "Kecamatan": "SUKARAME",
+        "Lokasi": "Jl. Soekarno Hatta (Bypass Way Halim)",
+        "Keterangan": "BBWS 2018-2025 (Kalibrasi Historis 2026)",
+        "Kategori": "Dataset Primer GeoJSON (37 Titik)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2841,
+          -5.3785
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 48,
+        "Tahun": 2026,
+        "Kecamatan": "TANJUNGKARANG BARAT",
+        "Lokasi": "Jl. Imam Bonjol / Tanjungkarang Barat",
+        "Keterangan": "BPBD Bandar Lampung (Rekap 16 Kecamatan 2026)",
+        "Kategori": "Validasi Historis BPBD 2026"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2421,
+          -5.4023
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 49,
+        "Tahun": 2026,
+        "Kecamatan": "TANJUNGKARANG PUSAT",
+        "Lokasi": "Jl. Cut Nyak Dien / Durian Payung",
+        "Keterangan": "BPBD Maret 2026 (Kalibrasi Historis 2026)",
+        "Kategori": "Dataset Primer GeoJSON (37 Titik)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2475,
+          -5.4159
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 50,
+        "Tahun": 2026,
+        "Kecamatan": "TANJUNGKARANG PUSAT",
+        "Lokasi": "Kawasan Kaliawi / Tanjungkarang Pusat",
+        "Keterangan": "BPBD Maret 2026 (Kalibrasi Historis 2026)",
+        "Kategori": "Dataset Primer GeoJSON (37 Titik)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2512,
+          -5.4119
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 51,
+        "Tahun": 2026,
+        "Kecamatan": "TANJUNGKARANG TIMUR",
+        "Lokasi": "Wilayah Terdampak Kec. Tanjungkarang Timur",
+        "Keterangan": "BPBD Bandar Lampung (Rekap 16 Kecamatan 2026)",
+        "Kategori": "Validasi Historis BPBD 2026"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.27087,
+          -5.41409
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 52,
+        "Tahun": 2026,
+        "Kecamatan": "TANJUNGSENANG",
+        "Lokasi": "Kel. Tanjung Senang / Jl. Ratu Dibalau",
+        "Keterangan": "BPBD Bandar Lampung (Rekap 16 Kecamatan 2026)",
+        "Kategori": "Validasi Historis BPBD 2026"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2845,
+          -5.3525
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 53,
+        "Tahun": 2026,
+        "Kecamatan": "TELUKBETUNG SELATAN",
+        "Lokasi": "Kel. Pesawahan / Pesisir Teluk Betung",
+        "Keterangan": "BPBD Bandar Lampung (Rekap 16 Kecamatan 2026)",
+        "Kategori": "Validasi Historis BPBD 2026"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2654,
+          -5.4455
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 54,
+        "Tahun": 2026,
+        "Kecamatan": "TELUKBETUNG SELATAN",
+        "Lokasi": "Kel. Kota Karang / Perwata",
+        "Keterangan": "BPBD Bandar Lampung (Rekap 16 Kecamatan 2026)",
+        "Kategori": "Validasi Historis BPBD 2026"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2495,
+          -5.4555
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 55,
+        "Tahun": 2026,
+        "Kecamatan": "TELUKBETUNG TIMUR",
+        "Lokasi": "Wilayah Terdampak Kec. Telukbetung Timur",
+        "Keterangan": "BPBD Bandar Lampung (Rekap 16 Kecamatan 2026)",
+        "Kategori": "Validasi Historis BPBD 2026"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.24581,
+          -5.47175
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 56,
+        "Tahun": 2026,
+        "Kecamatan": "TELUKBETUNG UTARA",
+        "Lokasi": "Kel. Sumur Putri / Kupang Kota",
+        "Keterangan": "BPBD Bandar Lampung (Rekap 16 Kecamatan 2026)",
+        "Kategori": "Validasi Historis BPBD 2026"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2615,
+          -5.4295
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 57,
+        "Tahun": 2026,
+        "Kecamatan": "WAY HALIM",
+        "Lokasi": "Perumnas Way Halim / Jl. Griya Utama",
+        "Keterangan": "BPBD Maret 2026 (Kalibrasi Historis 2026)",
+        "Kategori": "Dataset Primer GeoJSON (37 Titik)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2752,
+          -5.3898
+        ]
+      }
+    }
+  ]
 }

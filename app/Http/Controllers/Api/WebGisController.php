@@ -5,17 +5,22 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class WebGisController extends Controller
 {
-    // Ambil seluruh layer GeoJSON langsung dari PostgreSQL
+    // Ambil seluruh layer GeoJSON langsung dari PostgreSQL (dengan deduplikasi & optimasi payload)
     public function getLayer(Request $req, string $layer)
     {
         $features = [];
 
         switch ($layer) {
             case 'kecamatan':
-                foreach (DB::table('kecamatans')->orderBy('nama_kecamatan')->get() as $r) {
+                $seen = [];
+                foreach (DB::table('kecamatans')->orderBy('nama_kecamatan')->orderBy('id')->get() as $r) {
+                    $key = $this->normalizeKecKey($r->nama_kecamatan);
+                    if (isset($seen[$key])) continue;
+                    $seen[$key] = true;
                     $features[] = [
                         'type' => 'Feature',
                         'geometry' => json_decode($r->geom_json, true),
@@ -31,6 +36,14 @@ class WebGisController extends Controller
                 break;
 
             case 'jalan':
+                // Gunakan file GeoJSON ringkas (< 3.5 MB) agar aman terhadap batas payload 4.5 MB Vercel
+                $compactPath = public_path('dataset_postgres/02_jaringan_jalan.geojson');
+                if (file_exists($compactPath)) {
+                    return response()->file($compactPath, [
+                        'Content-Type' => 'application/json; charset=UTF-8',
+                        'Cache-Control' => 'public, max-age=3600',
+                    ]);
+                }
                 foreach (DB::table('jaringan_jalans')->get() as $r) {
                     $features[] = [
                         'type' => 'Feature',
@@ -46,7 +59,7 @@ class WebGisController extends Controller
                 break;
 
             case 'sungai':
-                foreach (DB::table('jaringan_sungais')->get() as $r) {
+                foreach (DB::table('jaringan_sungais')->orderBy('id')->limit(10)->get() as $r) {
                     $features[] = [
                         'type' => 'Feature',
                         'geometry' => json_decode($r->geom_json, true),
@@ -59,7 +72,11 @@ class WebGisController extends Controller
                 break;
 
             case 'zona':
-                foreach (DB::table('zona_kerawanans')->get() as $r) {
+                $seenZona = [];
+                foreach (DB::table('zona_kerawanans')->orderBy('id')->get() as $r) {
+                    $zKey = strtolower(trim((string)$r->kelas_rawan));
+                    if (isset($seenZona[$zKey])) continue;
+                    $seenZona[$zKey] = true;
                     $features[] = [
                         'type' => 'Feature',
                         'geometry' => json_decode($r->geom_json, true),
@@ -102,7 +119,11 @@ class WebGisController extends Controller
                 break;
 
             case 'titik-awal':
+                $seenAwal = [];
                 foreach (DB::table('titik_awal_evakuasis')->orderBy('id')->get() as $r) {
+                    $aKey = strtolower(trim((string)$r->nama_titik));
+                    if (isset($seenAwal[$aKey])) continue;
+                    $seenAwal[$aKey] = true;
                     $features[] = [
                         'type' => 'Feature',
                         'geometry' => ['type' => 'Point', 'coordinates' => [(float)$r->lng, (float)$r->lat]],
@@ -115,25 +136,38 @@ class WebGisController extends Controller
                 break;
 
             case 'tes':
+                $seenTes = [];
                 foreach (DB::table('posko_tes')->orderBy('id')->get() as $r) {
+                    $tKey = strtolower(trim((string)$r->nama_tes));
+                    if (isset($seenTes[$tKey])) continue;
+                    $seenTes[$tKey] = true;
+                    $kapMaks = max(1, (int)$r->kapasitas_maks);
+                    $terisi = max(0, (int)$r->terisi_saat_ini);
+                    $sisa = max(0, $kapMaks - $terisi);
+                    $statusOp = ($sisa <= 0) ? 'Penuh' : $r->status_operasional;
                     $features[] = [
                         'type' => 'Feature',
                         'geometry' => ['type' => 'Point', 'coordinates' => [(float)$r->lng, (float)$r->lat]],
                         'properties' => [
                             'id' => $r->id,
                             'nama_tes' => $r->nama_tes,
-                            'kapasitas_maks' => $r->kapasitas_maks,
-                            'terisi_saat_ini' => $r->terisi_saat_ini,
-                            'sisa_kapasitas' => max(0, $r->kapasitas_maks - $r->terisi_saat_ini),
+                            'kapasitas_maks' => $kapMaks,
+                            'terisi_saat_ini' => $terisi,
+                            'sisa_kapasitas' => $sisa,
+                            'persen_terisi' => round(min(100, ($terisi / $kapMaks) * 100), 1),
                             'fasilitas' => $r->fasilitas,
-                            'status_operasional' => $r->status_operasional,
+                            'status_operasional' => $statusOp,
                         ]
                     ];
                 }
                 break;
 
             case 'rute':
-                foreach (DB::table('rute_evakuasis')->orderBy('titik_awal_id')->orderBy('peringkat_alternatif')->get() as $r) {
+                $seenRute = [];
+                foreach (DB::table('rute_evakuasis')->orderBy('titik_awal_id')->orderBy('peringkat_alternatif')->orderBy('id')->get() as $r) {
+                    $rKey = $r->titik_awal_id . '|' . strtolower(trim((string)$r->tujuan_tes));
+                    if (isset($seenRute[$rKey])) continue;
+                    $seenRute[$rKey] = true;
                     $features[] = [
                         'type' => 'Feature',
                         'geometry' => json_decode($r->geom_json, true),
@@ -163,34 +197,65 @@ class WebGisController extends Controller
         ]);
     }
 
-    // Mesin Rekomendasi Kebijakan Dinamis per Titik Awal / Wilayah
-    public function rekomendasiKebijakan(int $titikAwalId)
+    // Mesin Rekomendasi Kebijakan Dinamis per Titik Awal / Wilayah (termasuk kapasitas & jumlah pengungsi)
+    public function rekomendasiKebijakan(Request $req, int $titikAwalId)
     {
+        $jumlahOrang = max(1, (int)$req->input('jumlah_orang', 1));
+
         $rutes = DB::table('rute_evakuasis')
             ->where('titik_awal_id', $titikAwalId)
             ->orderBy('peringkat_alternatif')
+            ->orderBy('id')
             ->get();
 
-        $tesMap = DB::table('posko_tes')->get()->keyBy('nama_tes');
+        // Deduplikasi posko berdasarkan nama_tes (prioritas ID terkecil)
+        $tesMap = [];
+        foreach (DB::table('posko_tes')->orderBy('id')->get() as $t) {
+            if (!isset($tesMap[$t->nama_tes])) {
+                $tesMap[$t->nama_tes] = $t;
+            }
+        }
+
+        // Ambil titik banjir valid Bandar Lampung untuk menghitung paparan banjir di tiap jalur
+        $validFloods = DB::table('titik_banjirs')
+            ->whereBetween('lat', [-10, 0])
+            ->where('lng', '>', 100)
+            ->get();
+
         $hasil = [];
         $utamaTerpilih = false;
+        $seenTujuan = [];
 
         foreach ($rutes as $r) {
-            $tes = $tesMap->get($r->tujuan_tes);
-            $statusTes = $tes ? $tes->status_operasional : 'Aktif';
-            $sisaKap = $tes ? max(0, $tes->kapasitas_maks - $tes->terisi_saat_ini) : 300;
-            $layak = ($statusTes === 'Aktif' && $sisaKap > 0);
+            if (isset($seenTujuan[$r->tujuan_tes])) continue;
+            $seenTujuan[$r->tujuan_tes] = true;
+
+            $tes = $tesMap[$r->tujuan_tes] ?? null;
+            $kapMaks = $tes ? max(1, (int)$tes->kapasitas_maks) : 350;
+            $terisi = $tes ? max(0, (int)$tes->terisi_saat_ini) : 0;
+            $sisaKap = max(0, $kapMaks - $terisi);
+            $statusTes = $tes ? (($sisaKap <= 0) ? 'Penuh' : $tes->status_operasional) : 'Aktif';
+            $persenTerisi = round(min(100, ($terisi / $kapMaks) * 100), 1);
+
+            $aktifTersedia = ($statusTes === 'Aktif' && $sisaKap > 0);
+            $cukupRombongan = ($aktifTersedia && $sisaKap >= $jumlahOrang);
 
             $statusRekomendasi = 'Cadangan';
-            if ($layak && !$utamaTerpilih) {
+            if ($cukupRombongan && !$utamaTerpilih) {
                 $statusRekomendasi = 'DIREKOMENDASIKAN UTAMA';
                 $utamaTerpilih = true;
-            } elseif (!$layak) {
+            } elseif (!$aktifTersedia) {
                 $statusRekomendasi = 'DIALIHKAN (Posko Penuh / Nonaktif)';
+            } elseif (!$cukupRombongan) {
+                $statusRekomendasi = "DIALIHKAN (Sisa {$sisaKap} < {$jumlahOrang} Jiwa)";
             }
+
+            $geom = json_decode($r->geom_json, true);
+            $banjirDiJalur = $this->hitungBanjirPadaGeometri($geom, $validFloods, 300);
 
             $hasil[] = [
                 'id' => $r->id,
+                'posko_tes_id' => $tes ? $tes->id : null,
                 'peringkat_awal' => $r->peringkat_alternatif,
                 'nama_asal' => $r->nama_asal,
                 'tujuan_tes' => $r->tujuan_tes,
@@ -199,16 +264,520 @@ class WebGisController extends Controller
                 'persen_lintas_zona_rawan' => $r->persen_lintas_zona_rawan,
                 'skor_kebijakan' => $r->skor_kebijakan,
                 'status_tes' => $statusTes,
+                'kapasitas_maks' => $kapMaks,
+                'terisi_saat_ini' => $terisi,
                 'sisa_kapasitas' => $sisaKap,
+                'persen_terisi' => $persenTerisi,
+                'cukup_untuk_rombongan' => $cukupRombongan,
+                'jumlah_banjir_di_jalur' => count($banjirDiJalur),
                 'status_rekomendasi' => $statusRekomendasi,
-                'geometry' => json_decode($r->geom_json, true),
+                'geometry' => $geom,
             ];
+        }
+
+        // Jika semua 3 alternatif utama penuh, cari posko aktif lain di kota yang masih muat
+        $pengalihanLain = null;
+        if (!$utamaTerpilih) {
+            foreach ($tesMap as $t) {
+                $sisa = max(0, (int)$t->kapasitas_maks - (int)$t->terisi_saat_ini);
+                if ($t->status_operasional === 'Aktif' && $sisa >= $jumlahOrang) {
+                    $pengalihanLain = [
+                        'posko_tes_id' => $t->id,
+                        'nama_tes' => $t->nama_tes,
+                        'kapasitas_maks' => (int)$t->kapasitas_maks,
+                        'terisi_saat_ini' => (int)$t->terisi_saat_ini,
+                        'sisa_kapasitas' => $sisa,
+                        'lat' => (float)$t->lat,
+                        'lng' => (float)$t->lng,
+                    ];
+                    break;
+                }
+            }
         }
 
         return response()->json([
             'titik_awal_id' => $titikAwalId,
-            'alternatif' => $hasil
+            'jumlah_orang' => $jumlahOrang,
+            'semua_penuh' => !$utamaTerpilih,
+            'pengalihan_lain' => $pengalihanLain,
+            'alternatif' => $hasil,
         ]);
+    }
+
+    /**
+     * Masyarakat memilih rute evakuasi & menginput jumlah orang yang akan menuju Posko TES.
+     * Otomatis menambah terisi_saat_ini di PostgreSQL, mengubah status ke Penuh jika penuh,
+     * dan merekomendasikan Posko alternatif jika kapasitas tidak cukup / penuh.
+     */
+    public function pilihRuteEvakuasi(Request $req)
+    {
+        $jumlahOrang = (int)$req->input('jumlah_orang', 1);
+        if ($jumlahOrang < 1 || $jumlahOrang > 500) {
+            return response()->json([
+                'message' => 'Jumlah orang harus antara 1 sampai 500 jiwa.',
+            ], 422);
+        }
+
+        $poskoId = $req->input('posko_tes_id');
+        $tujuanTes = trim((string)$req->input('tujuan_tes', ''));
+        $titikAwalId = $req->filled('titik_awal_id') ? (int)$req->input('titik_awal_id') : null;
+        $namaAsal = trim((string)$req->input('nama_asal', 'Lokasi Warga'));
+        $koordinator = trim((string)$req->input('nama_koordinator', 'Perwakilan Warga'));
+        $catatan = trim((string)$req->input('catatan', ''));
+
+        $result = DB::transaction(function () use ($poskoId, $tujuanTes, $jumlahOrang, $titikAwalId, $namaAsal, $koordinator, $catatan) {
+            $query = DB::table('posko_tes');
+            if ($poskoId) {
+                $posko = $query->where('id', (int)$poskoId)->lockForUpdate()->first();
+            } else {
+                $posko = $query->where('nama_tes', $tujuanTes)->orderBy('id')->lockForUpdate()->first();
+            }
+
+            if (!$posko) {
+                return ['code' => 404, 'payload' => ['message' => 'Posko TES tujuan tidak ditemukan.']];
+            }
+
+            $kapMaks = max(1, (int)$posko->kapasitas_maks);
+            $terisi = max(0, (int)$posko->terisi_saat_ini);
+            $sisa = max(0, $kapMaks - $terisi);
+            $statusSekarang = ($sisa <= 0) ? 'Penuh' : $posko->status_operasional;
+
+            // Cek apakah penuh atau tidak cukup untuk jumlah orang yang diinput
+            if ($statusSekarang !== 'Aktif' || $sisa < $jumlahOrang) {
+                $alternatif = $this->cariAlternatifPoskoTersedia($posko->id, $posko->nama_tes, $jumlahOrang, $titikAwalId);
+                $alasan = ($statusSekarang !== 'Aktif' || $sisa <= 0)
+                    ? "Posko {$posko->nama_tes} saat ini sudah PENUH ({$terisi}/{$kapMaks} jiwa)."
+                    : "Kapasitas tersisa di {$posko->nama_tes} hanya {$sisa} jiwa, tidak cukup untuk {$jumlahOrang} orang.";
+
+                $saran = !empty($alternatif)
+                    ? " Direkomendasikan beralih ke {$alternatif[0]['nama_tes']} (sisa {$alternatif[0]['sisa_kapasitas']} jiwa)."
+                    : " Seluruh Posko TES saat ini penuh atau tidak mencukupi rombongan ini; segera hubungi BPBD.";
+
+                return [
+                    'code' => 422,
+                    'payload' => [
+                        'status' => 'penuh_atau_kurang',
+                        'message' => $alasan . $saran,
+                        'posko' => [
+                            'id' => $posko->id,
+                            'nama_tes' => $posko->nama_tes,
+                            'kapasitas_maks' => $kapMaks,
+                            'terisi_saat_ini' => $terisi,
+                            'sisa_kapasitas' => $sisa,
+                            'status_operasional' => $statusSekarang,
+                        ],
+                        'alternatif_rekomendasi' => $alternatif,
+                    ],
+                ];
+            }
+
+            $terisiBaru = $terisi + $jumlahOrang;
+            $sisaBaru = max(0, $kapMaks - $terisiBaru);
+            $autoPenuh = ($sisaBaru <= 0);
+            $statusBaru = $autoPenuh ? 'Penuh' : 'Aktif';
+            $now = now();
+
+            DB::table('posko_tes')->where('id', $posko->id)->update([
+                'terisi_saat_ini' => $terisiBaru,
+                'status_operasional' => $statusBaru,
+                'updated_at' => $now,
+            ]);
+
+            $regId = null;
+            if (Schema::hasTable('registrasi_evakuasis')) {
+                $regId = DB::table('registrasi_evakuasis')->insertGetId([
+                    'posko_tes_id' => $posko->id,
+                    'nama_tes' => $posko->nama_tes,
+                    'titik_awal_id' => $titikAwalId,
+                    'nama_asal' => $namaAsal !== '' ? $namaAsal : 'Lokasi Warga',
+                    'nama_koordinator' => $koordinator !== '' ? $koordinator : 'Perwakilan Warga',
+                    'jumlah_orang' => $jumlahOrang,
+                    'catatan' => $catatan !== '' ? $catatan : null,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
+            }
+
+            $alternatifBerikutnya = $autoPenuh
+                ? $this->cariAlternatifPoskoTersedia($posko->id, $posko->nama_tes, 1, $titikAwalId)
+                : [];
+
+            return [
+                'code' => 200,
+                'payload' => [
+                    'status' => 'berhasil',
+                    'registrasi_id' => $regId,
+                    'auto_penuh' => $autoPenuh,
+                    'message' => $autoPenuh
+                        ? "Tercatat {$jumlahOrang} orang menuju {$posko->nama_tes}. Posko ini sekarang PENUH ({$terisiBaru}/{$kapMaks} jiwa) dan rute otomatis dialihkan untuk warga berikutnya."
+                        : "Berhasil mendaftarkan {$jumlahOrang} orang menuju {$posko->nama_tes}. Terisi: {$terisiBaru}/{$kapMaks} jiwa (sisa {$sisaBaru} jiwa).",
+                    'posko' => [
+                        'id' => $posko->id,
+                        'nama_tes' => $posko->nama_tes,
+                        'kapasitas_maks' => $kapMaks,
+                        'terisi_saat_ini' => $terisiBaru,
+                        'sisa_kapasitas' => $sisaBaru,
+                        'persen_terisi' => round(min(100, ($terisiBaru / $kapMaks) * 100), 1),
+                        'status_operasional' => $statusBaru,
+                    ],
+                    'alternatif_berikutnya' => $alternatifBerikutnya,
+                ],
+            ];
+        });
+
+        return response()->json($result['payload'], $result['code']);
+    }
+
+    /**
+     * Ringkasan live kapasitas seluruh Posko TES & riwayat registrasi warga terbaru.
+     */
+    public function ringkasanEvakuasi()
+    {
+        $poskos = [];
+        $seen = [];
+        $totalMaks = 0;
+        $totalTerisi = 0;
+        $poskoPenuh = 0;
+
+        foreach (DB::table('posko_tes')->orderBy('id')->get() as $r) {
+            $k = strtolower(trim((string)$r->nama_tes));
+            if (isset($seen[$k])) continue;
+            $seen[$k] = true;
+            $maks = max(1, (int)$r->kapasitas_maks);
+            $terisi = max(0, (int)$r->terisi_saat_ini);
+            $sisa = max(0, $maks - $terisi);
+            $status = ($sisa <= 0) ? 'Penuh' : $r->status_operasional;
+            $totalMaks += $maks;
+            $totalTerisi += $terisi;
+            if ($status !== 'Aktif' || $sisa <= 0) {
+                $poskoPenuh++;
+            }
+            $poskos[] = [
+                'id' => $r->id,
+                'nama_tes' => $r->nama_tes,
+                'kapasitas_maks' => $maks,
+                'terisi_saat_ini' => $terisi,
+                'sisa_kapasitas' => $sisa,
+                'persen_terisi' => round(min(100, ($terisi / $maks) * 100), 1),
+                'status_operasional' => $status,
+            ];
+        }
+
+        $riwayat = [];
+        $totalRegistrasi = 0;
+        if (Schema::hasTable('registrasi_evakuasis')) {
+            $totalRegistrasi = DB::table('registrasi_evakuasis')->count();
+            $riwayat = DB::table('registrasi_evakuasis')
+                ->orderByDesc('id')
+                ->limit(15)
+                ->get()
+                ->map(fn($x) => [
+                    'id' => $x->id,
+                    'nama_tes' => $x->nama_tes,
+                    'nama_asal' => $x->nama_asal,
+                    'nama_koordinator' => $x->nama_koordinator,
+                    'jumlah_orang' => (int)$x->jumlah_orang,
+                    'waktu' => $x->created_at,
+                ])->toArray();
+        }
+
+        return response()->json([
+            'total_kapasitas_maks' => $totalMaks,
+            'total_terisi' => $totalTerisi,
+            'total_sisa' => max(0, $totalMaks - $totalTerisi),
+            'jumlah_posko_penuh' => $poskoPenuh,
+            'total_registrasi' => $totalRegistrasi,
+            'poskos' => $poskos,
+            'riwayat_terbaru' => $riwayat,
+        ]);
+    }
+
+    /**
+     * Admin: Reset kapasitas terisi Posko TES (id=0 untuk reset semua posko & riwayat demo).
+     */
+    public function resetKapasitasTes(int $id)
+    {
+        $now = now();
+        if ($id === 0) {
+            DB::table('posko_tes')->update([
+                'terisi_saat_ini' => 0,
+                'status_operasional' => 'Aktif',
+                'updated_at' => $now,
+            ]);
+            if (Schema::hasTable('registrasi_evakuasis')) {
+                DB::table('registrasi_evakuasis')->delete();
+            }
+            return response()->json(['message' => 'Seluruh kapasitas Posko TES berhasil direset ke 0 (Aktif).']);
+        }
+
+        DB::table('posko_tes')->where('id', $id)->update([
+            'terisi_saat_ini' => 0,
+            'status_operasional' => 'Aktif',
+            'updated_at' => $now,
+        ]);
+        if (Schema::hasTable('registrasi_evakuasis')) {
+            DB::table('registrasi_evakuasis')->where('posko_tes_id', $id)->delete();
+        }
+
+        return response()->json(['message' => 'Kapasitas Posko TES berhasil direset ke 0 (Aktif).']);
+    }
+
+    /**
+     * Admin: Monitoring jumlah & daftar kejadian banjir di koridor setiap jalur evakuasi.
+     */
+    public function monitoringBanjirJalur(Request $req)
+    {
+        $radiusM = max(50, min(2000, (int)$req->input('radius_m', 300)));
+        $hanyaUtama = filter_var($req->input('hanya_utama', false), FILTER_VALIDATE_BOOLEAN);
+
+        $qFlood = DB::table('titik_banjirs')
+            ->whereBetween('lat', [-10, 0])
+            ->where('lng', '>', 100)
+            ->orderByDesc('tahun_kejadian')
+            ->orderByDesc('id');
+
+        if ($req->filled('tahun') && $req->input('tahun') !== 'all') {
+            $qFlood->where('tahun_kejadian', '=', (int)$req->input('tahun'));
+        }
+        $floods = $qFlood->get();
+
+        $qRute = DB::table('rute_evakuasis')
+            ->orderBy('titik_awal_id')
+            ->orderBy('peringkat_alternatif')
+            ->orderBy('id');
+
+        if ($hanyaUtama) {
+            $qRute->where('peringkat_alternatif', 1);
+        }
+
+        $seenRute = [];
+        $jalurList = [];
+        $uniqueFloodIdsOnRoutes = [];
+        $jalurTerdampak = 0;
+        $totalPaparan = 0;
+
+        foreach ($qRute->get() as $r) {
+            $rKey = $r->titik_awal_id . '|' . strtolower(trim((string)$r->tujuan_tes));
+            if (isset($seenRute[$rKey])) continue;
+            $seenRute[$rKey] = true;
+
+            $geom = json_decode($r->geom_json, true);
+            $matched = $this->hitungBanjirPadaGeometri($geom, $floods, $radiusM);
+            $jml = count($matched);
+
+            if ($jml > 0) {
+                $jalurTerdampak++;
+                $totalPaparan += $jml;
+                foreach ($matched as $m) {
+                    $uniqueFloodIdsOnRoutes[$m['id']] = true;
+                }
+            }
+
+            $statusJalur = $jml === 0 ? 'Aman' : ($jml <= 2 ? 'Waspada' : 'Terdampak Berat');
+
+            $jalurList[] = [
+                'id' => $r->id,
+                'titik_awal_id' => $r->titik_awal_id,
+                'nama_asal' => $r->nama_asal,
+                'tujuan_tes' => $r->tujuan_tes,
+                'peringkat_alternatif' => (int)$r->peringkat_alternatif,
+                'jarak_km' => (float)$r->jarak_km,
+                'waktu_menit' => (float)$r->waktu_menit,
+                'jumlah_titik_banjir' => $jml,
+                'status_jalur' => $statusJalur,
+                'titik_banjir' => $matched,
+                'geometry' => $geom,
+            ];
+        }
+
+        usort($jalurList, function ($a, $b) {
+            if ($b['jumlah_titik_banjir'] !== $a['jumlah_titik_banjir']) {
+                return $b['jumlah_titik_banjir'] <=> $a['jumlah_titik_banjir'];
+            }
+            return $a['peringkat_alternatif'] <=> $b['peringkat_alternatif'];
+        });
+
+        return response()->json([
+            'radius_m' => $radiusM,
+            'ringkasan' => [
+                'total_jalur' => count($jalurList),
+                'jalur_terdampak' => $jalurTerdampak,
+                'jalur_aman' => count($jalurList) - $jalurTerdampak,
+                'total_kejadian_banjir_di_jalur' => count($uniqueFloodIdsOnRoutes),
+                'total_paparan_kejadian' => $totalPaparan,
+                'total_titik_banjir_valid' => $floods->count(),
+            ],
+            'jalur' => $jalurList,
+        ]);
+    }
+
+    /**
+     * Cari alternatif Posko TES aktif yang masih cukup menampung jumlah orang.
+     */
+    private function cariAlternatifPoskoTersedia(int $excludeId, string $excludeNama, int $jumlahOrang, ?int $titikAwalId = null): array
+    {
+        $allTes = [];
+        $seen = [];
+        foreach (DB::table('posko_tes')->orderBy('id')->get() as $t) {
+            $k = strtolower(trim((string)$t->nama_tes));
+            if (isset($seen[$k])) continue;
+            $seen[$k] = true;
+            $allTes[$t->nama_tes] = $t;
+        }
+
+        $prioritasNama = [];
+        $ruteMeta = [];
+        if ($titikAwalId) {
+            $rutes = DB::table('rute_evakuasis')
+                ->where('titik_awal_id', $titikAwalId)
+                ->orderBy('peringkat_alternatif')
+                ->get();
+            foreach ($rutes as $r) {
+                $prioritasNama[] = $r->tujuan_tes;
+                $ruteMeta[$r->tujuan_tes] = [
+                    'jarak_km' => (float)$r->jarak_km,
+                    'waktu_menit' => (float)$r->waktu_menit,
+                    'peringkat_alternatif' => (int)$r->peringkat_alternatif,
+                ];
+            }
+        }
+
+        $candidates = [];
+        foreach ($allTes as $nama => $t) {
+            if ((int)$t->id === $excludeId || strcasecmp($nama, $excludeNama) === 0) continue;
+            $maks = max(1, (int)$t->kapasitas_maks);
+            $terisi = max(0, (int)$t->terisi_saat_ini);
+            $sisa = max(0, $maks - $terisi);
+            if ($t->status_operasional !== 'Aktif' || $sisa < $jumlahOrang) continue;
+
+            $rank = array_search($nama, $prioritasNama, true);
+            $candidates[] = [
+                'posko_tes_id' => (int)$t->id,
+                'nama_tes' => $t->nama_tes,
+                'kapasitas_maks' => $maks,
+                'terisi_saat_ini' => $terisi,
+                'sisa_kapasitas' => $sisa,
+                'lat' => (float)$t->lat,
+                'lng' => (float)$t->lng,
+                'jarak_km' => $ruteMeta[$nama]['jarak_km'] ?? null,
+                'waktu_menit' => $ruteMeta[$nama]['waktu_menit'] ?? null,
+                '_sort_rank' => ($rank === false) ? 999 : $rank,
+            ];
+        }
+
+        usort($candidates, function ($a, $b) {
+            if ($a['_sort_rank'] !== $b['_sort_rank']) {
+                return $a['_sort_rank'] <=> $b['_sort_rank'];
+            }
+            return $b['sisa_kapasitas'] <=> $a['sisa_kapasitas'];
+        });
+
+        return array_map(function ($c) {
+            unset($c['_sort_rank']);
+            return $c;
+        }, $candidates);
+    }
+
+    /**
+     * Hitung daftar titik banjir yang berada dalam radius (meter) dari geometri LineString/MultiLineString jalur evakuasi.
+     */
+    private function hitungBanjirPadaGeometri(?array $geom, $floods, int $radiusM = 300): array
+    {
+        if (!$geom || empty($geom['coordinates'])) return [];
+
+        $lines = [];
+        $type = $geom['type'] ?? '';
+        if ($type === 'LineString') {
+            $lines[] = $geom['coordinates'];
+        } elseif ($type === 'MultiLineString') {
+            $lines = $geom['coordinates'];
+        } else {
+            return [];
+        }
+
+        // Precompute bounding box kasar (padding ~0.02 derajat ~2.2 km) agar sangat cepat
+        $minLat = 90.0; $maxLat = -90.0; $minLng = 180.0; $maxLng = -180.0;
+        foreach ($lines as $line) {
+            foreach ($line as $pt) {
+                if (!is_array($pt) || count($pt) < 2) continue;
+                $lng = (float)$pt[0]; $lat = (float)$pt[1];
+                if ($lat < $minLat) $minLat = $lat;
+                if ($lat > $maxLat) $maxLat = $lat;
+                if ($lng < $minLng) $minLng = $lng;
+                if ($lng > $maxLng) $maxLng = $lng;
+            }
+        }
+        $padDeg = ($radiusM / 111000.0) + 0.002;
+        $minLat -= $padDeg; $maxLat += $padDeg;
+        $minLng -= $padDeg; $maxLng += $padDeg;
+
+        $matched = [];
+        foreach ($floods as $f) {
+            $fLat = (float)$f->lat;
+            $fLng = (float)$f->lng;
+            if ($fLat < $minLat || $fLat > $maxLat || $fLng < $minLng || $fLng > $maxLng) {
+                continue;
+            }
+
+            $minDist = INF;
+            foreach ($lines as $line) {
+                $cnt = count($line);
+                for ($i = 0; $i < $cnt - 1; $i++) {
+                    $d = $this->jarakTitikKeSegmenMeter(
+                        $fLat, $fLng,
+                        (float)$line[$i][1], (float)$line[$i][0],
+                        (float)$line[$i + 1][1], (float)$line[$i + 1][0]
+                    );
+                    if ($d < $minDist) {
+                        $minDist = $d;
+                    }
+                }
+            }
+
+            if ($minDist <= $radiusM) {
+                $matched[] = [
+                    'id' => (int)$f->id,
+                    'nama_lokasi' => $f->nama_lokasi,
+                    'kecamatan' => $f->kecamatan,
+                    'tahun_kejadian' => (int)$f->tahun_kejadian,
+                    'tinggi_air_cm' => (int)($f->tinggi_air_cm ?? 40),
+                    'jarak_meter' => (int)round($minDist),
+                    'lat' => $fLat,
+                    'lng' => $fLng,
+                ];
+            }
+        }
+
+        usort($matched, fn($a, $b) => $a['jarak_meter'] <=> $b['jarak_meter']);
+        return $matched;
+    }
+
+    /**
+     * Jarak terdekat (meter) dari titik (pLat, pLng) ke segmen garis (aLat, aLng) - (bLat, bLng).
+     */
+    private function jarakTitikKeSegmenMeter(float $pLat, float $pLng, float $aLat, float $aLng, float $bLat, float $bLng): float
+    {
+        $cosLat = cos(deg2rad($pLat));
+        $mPerDegLat = 111132.0;
+        $mPerDegLng = 111320.0 * $cosLat;
+
+        $ax = ($aLng - $pLng) * $mPerDegLng;
+        $ay = ($aLat - $pLat) * $mPerDegLat;
+        $bx = ($bLng - $pLng) * $mPerDegLng;
+        $by = ($bLat - $pLat) * $mPerDegLat;
+
+        $dx = $bx - $ax;
+        $dy = $by - $ay;
+        $lenSq = $dx * $dx + $dy * $dy;
+
+        if ($lenSq <= 1e-9) {
+            return sqrt($ax * $ax + $ay * $ay);
+        }
+
+        $t = max(0.0, min(1.0, (-$ax * $dx - $ay * $dy) / $lenSq));
+        $projX = $ax + $t * $dx;
+        $projY = $ay + $t * $dy;
+        return sqrt($projX * $projX + $projY * $projY);
     }
 
     // CRUD POSKO TES
@@ -365,8 +934,12 @@ class WebGisController extends Controller
         $nilaiList = [];
         $hasSimulasi = false;
 
-        foreach (DB::table('kecamatans')->orderBy('nama_kecamatan')->get() as $k) {
-            $row = $chMap[$this->normalizeKecKey($k->nama_kecamatan)] ?? null;
+        $seenKecCh = [];
+        foreach (DB::table('kecamatans')->orderBy('nama_kecamatan')->orderBy('id')->get() as $k) {
+            $kNorm = $this->normalizeKecKey($k->nama_kecamatan);
+            if (isset($seenKecCh[$kNorm])) continue;
+            $seenKecCh[$kNorm] = true;
+            $row = $chMap[$kNorm] ?? null;
             $mm = $row ? round((float)$row->curah_hujan_mm, 1) : 0.0;
             $ket = $row ? $row->keterangan : 'Belum tersedia';
             if (stripos($ket, 'SIMULASI') !== false) {
@@ -421,6 +994,8 @@ class WebGisController extends Controller
         $isAll = ($kecFilter === 'ALL' || $kecFilter === '');
 
         $daftarKecamatan = DB::table('kecamatans')
+            ->select('nama_kecamatan')
+            ->distinct()
             ->orderBy('nama_kecamatan')
             ->pluck('nama_kecamatan')
             ->toArray();

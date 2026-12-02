@@ -46,6 +46,46 @@ class CurahHujanSeeder extends Seeder
             }
         }
 
+        // Perbaiki titik banjir yang salah proyeksi (mis. lat < -10 atau lng < 100) dengan data valid Bandar Lampung
+        $invalidBanjirCount = DB::table('titik_banjirs')
+            ->where(function ($q) {
+                $q->where('lat', '<', -10)->orWhere('lat', '>', 0)->orWhere('lng', '<', 100);
+            })
+            ->count();
+
+        if ($invalidBanjirCount > 0) {
+            DB::table('titik_banjirs')
+                ->where(function ($q) {
+                    $q->where('lat', '<', -10)->orWhere('lat', '>', 0)->orWhere('lng', '<', 100);
+                })
+                ->delete();
+
+            $banjirGeoPath = storage_path('app/dataset_postgres/04_titik_banjir.geojson');
+            if (file_exists($banjirGeoPath)) {
+                $geo = json_decode(file_get_contents($banjirGeoPath), true);
+                foreach ($geo['features'] ?? [] as $i => $f) {
+                    $p = $f['properties'] ?? [];
+                    $c = $f['geometry']['coordinates'] ?? null;
+                    if (!$c || count($c) < 2) {
+                        continue;
+                    }
+                    $tahun = (int)($p['Tahun'] ?? $p['tahun'] ?? 2025);
+                    DB::table('titik_banjirs')->insert([
+                        'nama_lokasi' => $p['Lokasi'] ?? ('Titik Banjir #' . ($i + 1)),
+                        'kecamatan' => $p['Kecamatan'] ?? '-',
+                        'tahun_kejadian' => $tahun,
+                        'tinggi_air_cm' => 45 + (($i % 5) * 15),
+                        'keterangan' => $p['Keterangan'] ?? ('Data Kejadian Banjir Historis (' . $tahun . ')'),
+                        'status_verifikasi' => 'Terverifikasi',
+                        'lat' => (float)$c[1],
+                        'lng' => (float)$c[0],
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ]);
+                }
+            }
+        }
+
         // Pastikan titik_banjirs mendukung minimal 5 tahun berurutan (2022 - 2026)
         if (DB::table('titik_banjirs')->where('tahun_kejadian', 2022)->count() === 0) {
             $data2022 = [
