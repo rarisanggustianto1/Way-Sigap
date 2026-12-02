@@ -68,6 +68,13 @@
     .leaflet-paneSungai-pane path {
       pointer-events: none !important;
     }
+    /* Saat mode pilih titik aktif (Simulasi Rute / Tambah Titik), klik tembus langsung ke map.on('click') */
+    #map.mode-pilih-titik .leaflet-interactive,
+    #map.mode-pilih-titik .leaflet-marker-icon,
+    #map.mode-pilih-titik .leaflet-marker-shadow {
+      pointer-events: none !important;
+      cursor: crosshair !important;
+    }
   </style>
 </head>
 <body class="h-screen flex flex-col bg-slate-100 text-slate-800 overflow-hidden antialiased">
@@ -381,7 +388,7 @@
         <div class="p-3.5 space-y-2 text-xs">
           <div class="pb-1.5 border-b border-slate-100 space-y-1.5">
             <label class="flex items-center justify-between cursor-pointer">
-              <span class="flex items-center font-semibold text-[#0b2545]"><input type="checkbox" id="chkLayerCurahHujan" checked onchange="toggleCurahHujanLayer(this.checked)" class="mr-2.5 accent-[#0e3468] w-3.5 h-3.5">Curah Hujan Bulanan (CHIRPS v3.0)</span>
+              <span class="flex items-center font-semibold text-[#0b2545]"><input type="checkbox" id="chkLayerCurahHujan" checked onchange="toggleCurahHujanLayer(this.checked)" class="mr-2.5 accent-[#0e3468] w-3.5 h-3.5">Curah Hujan CHIRPS v3.0 (P5)</span>
               <span class="flex gap-0.5"><i class="w-2 h-2 rounded-sm bg-[#dbeafe] border border-slate-300"></i><i class="w-2 h-2 rounded-sm bg-[#93c5fd]"></i><i class="w-2 h-2 rounded-sm bg-[#3b82f6]"></i><i class="w-2 h-2 rounded-sm bg-[#1d4ed8]"></i><i class="w-2 h-2 rounded-sm bg-[#1e3a8a]"></i></span>
             </label>
             <div class="flex items-center gap-2 pl-6">
@@ -390,25 +397,33 @@
             </div>
           </div>
           <label class="flex items-center justify-between cursor-pointer py-0.5 hover:text-[#0e3468]">
-            <span class="flex items-center"><input id="chkLayerRute" type="checkbox" checked onchange="toggleLayer('rute', this.checked)" class="mr-2.5 accent-[#0e3468] w-3.5 h-3.5">Jalur Evakuasi Utama</span>
-            <span class="w-5 h-1 rounded-full bg-blue-700"></span>
+            <span class="flex items-center"><input id="chkLayerRute" type="checkbox" checked onchange="toggleLayer('rute', this.checked)" class="mr-2.5 accent-[#0e3468] w-3.5 h-3.5">Jalur Evakuasi Utama (P6)</span>
+            <span class="flex items-center gap-0.5" title="Sequential Ungu: Cepat (<=8 mnt), Sedang (8-12 mnt), Jauh (>12 mnt)"><i class="w-2.5 h-1 rounded-full bg-[#c084fc]"></i><i class="w-2.5 h-1 rounded-full bg-[#9333ea]"></i><i class="w-2.5 h-1.5 rounded-full bg-[#4c1d95]"></i></span>
           </label>
           <label class="flex items-center justify-between cursor-pointer py-0.5 hover:text-[#0e3468]">
-            <span class="flex items-center"><input id="chkLayerTes" type="checkbox" checked onchange="toggleLayer('tes', this.checked)" class="mr-2.5 accent-[#0e3468] w-3.5 h-3.5">Posko TES (Dinamis)</span>
+            <span class="flex items-center"><input id="chkLayerTes" type="checkbox" checked onchange="toggleLayer('tes', this.checked)" class="mr-2.5 accent-[#0e3468] w-3.5 h-3.5">Posko TES Dinamis (P2)</span>
             <span class="px-1.5 py-0.5 bg-blue-600 text-white text-[9px] font-bold rounded">TES</span>
           </label>
           <label class="flex items-center justify-between cursor-pointer py-0.5 hover:text-[#0e3468]">
-            <span class="flex items-center"><input id="chkLayerBanjir" type="checkbox" checked onchange="toggleLayer('banjir', this.checked)" class="mr-2.5 accent-[#0e3468] w-3.5 h-3.5">Titik Kejadian Banjir</span>
-            <span class="w-3 h-3 rounded-full bg-rose-600 border border-white shadow-sm"></span>
+            <span class="flex items-center"><input id="chkLayerTitikAwal" type="checkbox" checked onchange="toggleLayer('titikAwal', this.checked)" class="mr-2.5 accent-[#0e3468] w-3.5 h-3.5">13 Titik Awal Evakuasi (P2)</span>
+            <span class="w-3 h-3 rounded-full bg-amber-500 border border-white shadow-sm"></span>
           </label>
           <label class="flex items-center justify-between cursor-pointer py-0.5 hover:text-[#0e3468]">
-            <span class="flex items-center"><input id="chkLayerTitikAwal" type="checkbox" checked onchange="toggleLayer('titikAwal', this.checked)" class="mr-2.5 accent-[#0e3468] w-3.5 h-3.5">13 Titik Awal Evakuasi</span>
-            <span class="w-3 h-3 rounded-full bg-amber-500 border border-white shadow-sm"></span>
+            <span class="flex items-center"><input id="chkLayerProporsional" type="checkbox" checked onchange="toggleLayer('proporsional', this.checked)" class="mr-2.5 accent-[#0e3468] w-3.5 h-3.5">Proporsional Banjir / Kec. (P3)</span>
+            <span class="inline-flex items-end gap-0.5" title="Simbol proporsional tanpa kelas (1 warna, centroid kecamatan)">
+              <i class="w-1.5 h-1.5 rounded-full bg-[#be123c]/70 border border-[#881337]"></i>
+              <i class="w-2.5 h-2.5 rounded-full bg-[#be123c]/70 border border-[#881337]"></i>
+              <i class="w-3.5 h-3.5 rounded-full bg-[#be123c]/70 border border-[#881337]"></i>
+            </span>
+          </label>
+          <label class="flex items-center justify-between cursor-pointer py-0.5 hover:text-[#0e3468]">
+            <span class="flex items-center"><input id="chkLayerBanjir" type="checkbox" checked onchange="toggleLayer('banjir', this.checked)" class="mr-2.5 accent-[#0e3468] w-3.5 h-3.5">Titik Kejadian Banjir (P4)</span>
+            <span class="w-3 h-3 rounded-full bg-rose-600 border border-white shadow-sm"></span>
           </label>
           <div class="pt-1 pb-1.5 border-y border-slate-100 space-y-1.5">
             <label class="flex items-center justify-between cursor-pointer">
-              <span class="flex items-center"><input type="checkbox" id="chkLayerZona" checked onchange="toggleLayer('zona', this.checked)" class="mr-2.5 accent-[#0e3468] w-3.5 h-3.5">Zona Kerawanan Banjir</span>
-              <span class="flex gap-0.5"><i class="w-2.5 h-2.5 rounded-sm bg-red-500"></i><i class="w-2.5 h-2.5 rounded-sm bg-yellow-400"></i><i class="w-2.5 h-2.5 rounded-sm bg-green-500"></i></span>
+              <span class="flex items-center"><input type="checkbox" id="chkLayerZona" checked onchange="toggleLayer('zona', this.checked)" class="mr-2.5 accent-[#0e3468] w-3.5 h-3.5">Zona Kerawanan Banjir (P4)</span>
+              <span class="flex gap-0.5" title="Sequential Oranye-Merah: Tinggi, Sedang, Rendah"><i class="w-2.5 h-2.5 rounded-sm bg-[#dc2626]"></i><i class="w-2.5 h-2.5 rounded-sm bg-[#fb923c]"></i><i class="w-2.5 h-2.5 rounded-sm bg-[#fed7aa] border border-amber-400"></i></span>
             </label>
             <div class="flex items-center gap-2 pl-6">
               <span class="text-[10px] text-slate-400">Opasitas</span>
@@ -416,15 +431,15 @@
             </div>
           </div>
           <label class="flex items-center justify-between cursor-pointer py-0.5 hover:text-[#0e3468]">
-            <span class="flex items-center"><input id="chkJalan" type="checkbox" checked onchange="toggleLayer('jalan', this.checked)" class="mr-2.5 accent-[#0e3468] w-3.5 h-3.5">Jaringan Jalan Kota</span>
+            <span class="flex items-center"><input id="chkJalan" type="checkbox" checked onchange="toggleLayer('jalan', this.checked)" class="mr-2.5 accent-[#0e3468] w-3.5 h-3.5">Jaringan Jalan Kota (P1)</span>
             <span class="w-5 h-0.5 bg-slate-500"></span>
           </label>
           <label class="flex items-center justify-between cursor-pointer py-0.5 hover:text-[#0e3468]">
-            <span class="flex items-center"><input id="chkLayerSungai" type="checkbox" checked onchange="toggleLayer('sungai', this.checked)" class="mr-2.5 accent-[#0e3468] w-3.5 h-3.5">Jaringan Sungai</span>
+            <span class="flex items-center"><input id="chkLayerSungai" type="checkbox" checked onchange="toggleLayer('sungai', this.checked)" class="mr-2.5 accent-[#0e3468] w-3.5 h-3.5">Jaringan Sungai (P2)</span>
             <span class="w-5 h-1 rounded-full bg-cyan-400 border border-cyan-700"></span>
           </label>
           <label class="flex items-center justify-between cursor-pointer py-0.5 hover:text-[#0e3468]">
-            <span class="flex items-center"><input id="chkLayerKecamatan" type="checkbox" checked onchange="toggleLayer('kecamatan', this.checked)" class="mr-2.5 accent-[#0e3468] w-3.5 h-3.5">Batas 20 Kecamatan</span>
+            <span class="flex items-center"><input id="chkLayerKecamatan" type="checkbox" checked onchange="toggleLayer('kecamatan', this.checked)" class="mr-2.5 accent-[#0e3468] w-3.5 h-3.5">Batas 20 Kecamatan (P1)</span>
             <span class="w-4 h-3 border border-slate-600 rounded-sm"></span>
           </label>
         </div>
@@ -471,38 +486,65 @@
         </div>
       </div>
 
-      <!-- Legenda Ringkas Portal WebGIS -->
-      <div class="hidden sm:block absolute bottom-6 left-3 z-[450] bg-white/95 backdrop-blur-sm border border-slate-200 rounded-xl shadow-lg px-3.5 py-2.5 text-[11px] text-slate-700 max-w-xs">
-        <div class="font-bold text-[#0b2545] text-[10px] uppercase tracking-wider mb-1.5 border-b border-slate-100 pb-1">Legenda Peta WAY-SIGAP</div>
-        <div class="mb-2 pb-1.5 border-b border-slate-100">
-          <div class="flex items-center justify-between gap-2 mb-1">
-            <span class="text-[10px] font-bold text-slate-600">Curah Hujan CHIRPS (mm/bln)</span>
-            <select id="modeSkalaCH" onchange="renderUlangSkalaCH()" class="text-[9px] font-bold bg-slate-100 border border-slate-300 rounded px-1 py-0.5 text-[#0b2545] outline-none">
-              <option value="kuantil">Per Kec. (5 Kelas)</option>
-              <option value="tetap">Skala Tetap</option>
-            </select>
+      <!-- Legenda Ringkas Portal WebGIS (Selaras SI-01 P1–P6) -->
+      <details open class="hidden sm:block absolute bottom-4 left-3 z-[450] bg-white/95 backdrop-blur-sm border border-slate-200 rounded-xl shadow-lg px-3 py-2 text-[10.5px] text-slate-700 max-w-[335px] group">
+        <summary class="font-bold text-[#0b2545] text-[10px] uppercase tracking-wider cursor-pointer select-none flex items-center justify-between gap-2 list-none">
+          <span>Legenda Peta WAY-SIGAP (P1–P6)</span>
+          <svg class="w-3.5 h-3.5 text-slate-400 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+        </summary>
+        <div class="mt-1.5 pt-1.5 border-t border-slate-100 space-y-1.5">
+          <div class="pb-1.5 border-b border-slate-100">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-[10px] font-bold text-slate-600">Curah Hujan CHIRPS (P5 • mm/bln)</span>
+              <select id="modeSkalaCH" onchange="renderUlangSkalaCH()" class="text-[9px] font-bold bg-slate-100 border border-slate-300 rounded px-1 py-0.5 text-[#0b2545] outline-none">
+                <option value="kuantil">Kuantil (5 Kelas)</option>
+                <option value="tetap">Skala Tetap</option>
+              </select>
+            </div>
+            <div id="legendaCHItems" class="grid grid-cols-2 gap-x-3 gap-y-0.5 text-[9.5px]">
+              <div class="flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-xs bg-[#dbeafe] border border-slate-300 inline-block"></span> &lt; 100 (Sangat Rendah)</div>
+              <div class="flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-xs bg-[#93c5fd] inline-block"></span> 100 – 175 (Rendah)</div>
+              <div class="flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-xs bg-[#3b82f6] inline-block"></span> 175 – 250 (Sedang)</div>
+              <div class="flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-xs bg-[#1d4ed8] inline-block"></span> 250 – 325 (Tinggi)</div>
+              <div class="flex items-center gap-1.5 col-span-2"><span class="w-3 h-2.5 rounded-xs bg-[#1e3a8a] inline-block"></span> &gt; 325 (Sangat Tinggi)</div>
+            </div>
           </div>
-          <div id="legendaCHItems" class="grid grid-cols-2 gap-x-3 gap-y-0.5 text-[10px]">
-            <div class="flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-xs bg-[#dbeafe] border border-slate-300 inline-block"></span> &lt; 100 (Sangat Rendah)</div>
-            <div class="flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-xs bg-[#93c5fd] inline-block"></span> 100 – 175 (Rendah)</div>
-            <div class="flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-xs bg-[#3b82f6] inline-block"></span> 175 – 250 (Sedang)</div>
-            <div class="flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-xs bg-[#1d4ed8] inline-block"></span> 250 – 325 (Tinggi)</div>
-            <div class="flex items-center gap-1.5 col-span-2"><span class="w-3 h-2.5 rounded-xs bg-[#1e3a8a] inline-block"></span> &gt; 325 (Sangat Tinggi)</div>
+
+          <div class="pb-1.5 border-b border-slate-100 space-y-1 text-[10px]">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-slate-600">Banjir / Kec. (P3 • proporsional)</span>
+              <span class="inline-flex items-center gap-1.5 text-[9.5px] text-slate-600">
+                <span class="inline-flex items-center gap-0.5"><i class="w-2 h-2 rounded-full bg-[#be123c]/55 border border-[#881337]"></i>1</span>
+                <span class="inline-flex items-center gap-0.5"><i class="w-3 h-3 rounded-full bg-[#be123c]/55 border border-[#881337]"></i>5</span>
+                <span class="inline-flex items-center gap-0.5"><i class="w-4 h-4 rounded-full bg-[#be123c]/55 border border-[#881337]"></i>10</span>
+              </span>
+            </div>
+            <div>
+              <span class="font-bold text-slate-600 block mb-0.5">Kerawanan Banjir (P4 • Sequential)</span>
+              <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[9.5px]">
+                <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2 rounded-xs bg-[#dc2626]"></i> Tinggi (0–250m)</span>
+                <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2 rounded-xs bg-[#fb923c]"></i> Sedang (250–500m)</span>
+                <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2 rounded-xs bg-[#fed7aa] border border-amber-400"></i> Rendah (500–1000m)</span>
+              </div>
+            </div>
+            <div>
+              <span class="font-bold text-slate-600 block mb-0.5">Waktu Rute Evakuasi (P6 • menit)</span>
+              <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[9.5px]">
+                <span class="inline-flex items-center gap-1"><i class="w-3 h-1 rounded-full bg-[#c084fc] border border-purple-400"></i> Cepat (≤8)</span>
+                <span class="inline-flex items-center gap-1"><i class="w-3 h-1 rounded-full bg-[#9333ea]"></i> Sedang (8–12)</span>
+                <span class="inline-flex items-center gap-1"><i class="w-3 h-1.5 rounded-full bg-[#4c1d95]"></i> Jauh (&gt;12)</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-x-3 gap-y-0.5 text-[9.5px]">
+            <div class="flex items-center gap-1.5"><span class="px-1 bg-blue-600 text-white text-[8px] font-bold rounded">TES</span> Posko TES (P2)</div>
+            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block border border-white shadow-xs"></span> Titik Awal (P2)</div>
+            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-600 inline-block border border-white shadow-xs"></span> Titik Banjir (P4)</div>
+            <div class="flex items-center gap-1.5"><span class="w-3.5 h-1 bg-cyan-400 border border-cyan-700 inline-block rounded"></span> Sungai (P2)</div>
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-x-4 gap-y-1">
-          <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-600 inline-block"></span> Titik Banjir</div>
-          <div class="flex items-center gap-1.5"><span class="px-1 bg-blue-600 text-white text-[8px] font-bold rounded">TES</span> Posko TES</div>
-          <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span> Titik Awal</div>
-          <div class="flex items-center gap-1.5"><span class="w-3.5 h-1 bg-blue-700 inline-block rounded"></span> Rute Utama</div>
-          <div class="flex items-center gap-1.5 col-span-2 pt-0.5">
-            <span>Kerawanan:</span>
-            <span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-sm bg-red-500"></i> Tinggi</span>
-            <span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-sm bg-yellow-400"></i> Sedang</span>
-            <span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-sm bg-green-500"></i> Rendah</span>
-          </div>
-        </div>
-      </div>
+      </details>
     </main>
   </div>
 
@@ -1037,8 +1079,11 @@
         return;
       }
       aksi = a;
+      const picking = !!a;
+      map.getContainer().classList.toggle('mode-pilih-titik', picking);
       const b = document.getElementById('bannerAksi');
       if (!a) { b.classList.add('hidden'); map.getContainer().style.cursor = ''; return; }
+      map.closePopup();
       b.classList.remove('hidden');
       map.getContainer().style.cursor = 'crosshair';
       const msg = {
@@ -1062,19 +1107,160 @@
       muatBanjir();
     }
 
+    function infoZona(p) {
+      const s = String(p?.kelas_rawan || JSON.stringify(p || {})).toLowerCase();
+      if (s.includes('tinggi') || s.includes('merah')) {
+        return { fillColor: '#dc2626', color: '#991b1b', label: 'Rawan Tinggi (0–250 m)', order: 3 };
+      }
+      if (s.includes('sedang') || s.includes('kuning')) {
+        return { fillColor: '#fb923c', color: '#c2410c', label: 'Rawan Sedang (250–500 m)', order: 2 };
+      }
+      if (s.includes('rendah') || s.includes('hijau')) {
+        return { fillColor: '#fed7aa', color: '#d97706', label: 'Rawan Rendah (500–1000 m)', order: 1 };
+      }
+      if (s.includes('0-250') || s.includes('0 - 250')) {
+        return { fillColor: '#dc2626', color: '#991b1b', label: 'Rawan Tinggi (0–250 m)', order: 3 };
+      }
+      if (s.includes('250-500') || s.includes('250 - 500')) {
+        return { fillColor: '#fb923c', color: '#c2410c', label: 'Rawan Sedang (250–500 m)', order: 2 };
+      }
+      return { fillColor: '#fed7aa', color: '#d97706', label: 'Rawan Rendah (500–1000 m)', order: 1 };
+    }
+
     function warnaZona(p) {
-      const s = JSON.stringify(p).toLowerCase();
-      if (s.includes('tinggi') || s.includes('merah') || s.includes('250')) return '#ef4444';
-      if (s.includes('sedang') || s.includes('kuning') || s.includes('500')) return '#facc15';
-      return '#22c55e';
+      return infoZona(p).fillColor;
+    }
+
+    function styleRuteWaktu(waktuMenit) {
+      const w = parseFloat(waktuMenit ?? 0);
+      if (w <= 8) {
+        return { color: '#c084fc', weight: 3.6, kelas: 'Cepat (≤ 8 mnt)', badge: 'bg-purple-100 text-purple-800' };
+      }
+      if (w <= 12) {
+        return { color: '#9333ea', weight: 4.4, kelas: 'Sedang (8–12 mnt)', badge: 'bg-purple-200 text-purple-900' };
+      }
+      return { color: '#4c1d95', weight: 5.2, kelas: 'Jauh (> 12 mnt)', badge: 'bg-purple-900 text-white' };
+    }
+
+    function hitungCentroidRing(ring) {
+      if (!ring || ring.length < 3) return null;
+      let area2 = 0, cx = 0, cy = 0;
+      for (let i = 0; i < ring.length - 1; i++) {
+        const [x0, y0] = ring[i];
+        const [x1, y1] = ring[i + 1];
+        const cross = x0 * y1 - x1 * y0;
+        area2 += cross;
+        cx += (x0 + x1) * cross;
+        cy += (y0 + y1) * cross;
+      }
+      if (Math.abs(area2) > 1e-12) {
+        return { lat: cy / (3 * area2), lng: cx / (3 * area2), area: Math.abs(area2) / 2 };
+      }
+      let sx = 0, sy = 0;
+      ring.forEach(([x, y]) => { sx += x; sy += y; });
+      return { lat: sy / ring.length, lng: sx / ring.length, area: 0 };
+    }
+
+    function hitungCentroidPoligon(geom) {
+      if (!geom) return null;
+      if (geom.type === 'Polygon') {
+        return hitungCentroidRing(geom.coordinates?.[0]);
+      }
+      if (geom.type === 'MultiPolygon') {
+        let best = null;
+        (geom.coordinates || []).forEach(poly => {
+          const c = hitungCentroidRing(poly?.[0]);
+          if (c && (!best || c.area > best.area)) best = c;
+        });
+        return best;
+      }
+      return null;
     }
 
     let rekapBanjirLive = {};
+    let kecamatanFeaturesCache = [];
+    let lastBanjirRawFeatures = null;
+    let lastLabelPeriodeBanjir = 'Semua Tahun (2022–2026)';
     let tesById = {};
     let tesByName = {};
     let adminHighlightJalurLayer = null;
     let adminHighlightBanjirLayer = null;
     let lastMonitoringJalurData = [];
+
+    function bangunLayerProporsional() {
+      if (!kecamatanFeaturesCache.length || !lastBanjirRawFeatures) return;
+      if (layers.proporsional) {
+        map.removeLayer(layers.proporsional);
+        layers.proporsional = null;
+      }
+
+      const normKey = (s) => String(s || '').toUpperCase().replace(/^KEC\.?\s*/i, '').replace(/\s+/g, '').trim();
+      const counts = {};
+      lastBanjirRawFeatures.forEach(f => {
+        let k = f.properties?.kecamatan;
+        if (!k || k === '-' || k === 'Bandar Lampung' || k === 'Wilayah Bandar Lampung') {
+          const coords = f.geometry?.coordinates;
+          if (coords && coords.length >= 2) {
+            k = cariKecamatanDariKoordinat(coords[0], coords[1]) || k;
+          }
+        }
+        const kn = normKey(k);
+        if (kn) counts[kn] = (counts[kn] || 0) + 1;
+      });
+
+      const items = [];
+      kecamatanFeaturesCache.forEach(f => {
+        const nama = f.properties?.nama_kecamatan || '';
+        const kn = normKey(nama);
+        const jml = counts[kn] || 0;
+        if (jml <= 0) return;
+        const c = hitungCentroidPoligon(f.geometry);
+        if (!c) return;
+        items.push({
+          nama,
+          jml,
+          luas: f.properties?.luas_km2 ?? '-',
+          risiko: f.properties?.tingkat_risiko_wilayah ?? '-',
+          lat: c.lat,
+          lng: c.lng,
+        });
+      });
+
+      // Urutkan terbesar -> terkecil agar lingkaran kecil tetap di atas & mudah diklik
+      items.sort((a, b) => b.jml - a.jml);
+
+      const markers = items.map(it => {
+        // Simbol proporsional tanpa kelas (P3): luas lingkaran A = pi*r^2 sebanding dengan jml
+        const radius = Number((5.6 * Math.sqrt(it.jml)).toFixed(2));
+        const cm = L.circleMarker([it.lat, it.lng], {
+          pane: 'paneProporsional',
+          radius,
+          fillColor: '#be123c',
+          color: '#881337',
+          weight: 1.8,
+          opacity: 0.95,
+          fillOpacity: 0.42
+        });
+        cm.bindTooltip(
+          `<b>Kec. ${it.nama}</b><br><span class="text-rose-700 font-bold">${it.jml} kejadian banjir</span> <span class="text-[10px] text-slate-500">(Proporsional P3)</span>`,
+          { sticky: true }
+        );
+        cm.bindPopup(`
+          <div class="text-xs space-y-1 min-w-[195px]">
+            <div class="font-extrabold text-sm text-[#0b2545]">Kec. ${it.nama}</div>
+            <div>Jumlah Kejadian (${lastLabelPeriodeBanjir}): <b class="text-rose-700">${it.jml} kejadian</b></div>
+            <div>Luas Wilayah: <b>${it.luas} km²</b> • Risiko: <b>${it.risiko}</b></div>
+            <div class="text-[10px] text-slate-500 pt-1 border-t border-slate-100">Simbol proporsional tanpa kelas (P3): luas lingkaran sebanding langsung dengan jumlah kejadian banjir.</div>
+          </div>
+        `);
+        return cm;
+      });
+
+      layers.proporsional = L.featureGroup(markers);
+      if (document.getElementById('chkLayerProporsional')?.checked !== false) {
+        layers.proporsional.addTo(map);
+      }
+    }
 
     function setJumlahOrangDSS(n) {
       const inp = document.getElementById('inputJumlahOrangDSS');
@@ -1108,10 +1294,15 @@
         map.createPane('paneRute');
         map.getPane('paneRute').style.zIndex = 470;
       }
+      if (!map.getPane('paneProporsional')) {
+        map.createPane('paneProporsional');
+        map.getPane('paneProporsional').style.zIndex = 472;
+      }
 
       // 1. Batas 20 Kecamatan + Detail Wilayah
       try {
         const kec = await fetchJsonSafe('/api/layers/kecamatan');
+        kecamatanFeaturesCache = kec?.features || [];
         layers.kecamatan = L.geoJSON(kec, {
           pane: 'paneBatasKecamatan',
           style: f => ({
@@ -1185,6 +1376,7 @@
             }).addTo(map);
           }
         }
+        bangunLayerProporsional();
       } catch (e) { console.warn('Gagal muat layer kecamatan:', e); }
 
       // 2. Titik Awal Evakuasi & Dropdown Rekomendasi Kebijakan (Prioritas utama agar filter tidak pernah kosong!)
@@ -1216,38 +1408,62 @@
         }
       } catch (e) { console.warn('Gagal muat titik awal evakuasi:', e); }
 
-      // 3. Rute Utama (Peringkat 1) pada paneRute agar selalu tampil & bisa diklik di atas poligon
+      // 3. Rute Utama (Peringkat 1) dengan Graduated Colors Sequential Ungu 3 Kelas Manual berdasarkan waktu tempuh (P6)
       try {
         const rute = await fetchJsonSafe('/api/layers/rute');
         const utama = { type: 'FeatureCollection', features: (rute.features || []).filter(x => x.properties.peringkat_alternatif == 1) };
-        layers.rute = L.geoJSON(utama, {
+        const ruteCasing = L.geoJSON(utama, {
           pane: 'paneRute',
-          style: { color: '#1d4ed8', weight: 3.5, opacity: 0.9 },
+          interactive: false,
+          style: f => {
+            const st = styleRuteWaktu(f.properties.waktu_menit);
+            return { color: '#ffffff', weight: st.weight + 2.4, opacity: 0.85 };
+          }
+        });
+        const ruteGaris = L.geoJSON(utama, {
+          pane: 'paneRute',
+          style: f => {
+            const st = styleRuteWaktu(f.properties.waktu_menit);
+            return { color: st.color, weight: st.weight, opacity: 0.96 };
+          },
           onEachFeature: (f, l) => {
             const p = f.properties;
+            const st = styleRuteWaktu(p.waktu_menit);
             const infoHtml = `
               <div class="text-xs space-y-1">
                 <div class="font-extrabold text-[#0b2545] text-sm">${p.nama_asal} → ${p.tujuan_tes}</div>
-                <div>Jarak: <b>${p.jarak_km} km</b> • Estimasi: <b>${p.waktu_menit} menit</b></div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span>Jarak: <b>${p.jarak_km} km</b></span>
+                  <span>• Estimasi: <b>${p.waktu_menit} menit</b></span>
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${st.badge}">${st.kelas}</span>
+                </div>
                 <div>Lintas Zona Rawan: <b class="${p.persen_lintas_zona_rawan > 40 ? 'text-rose-600' : 'text-emerald-700'}">${p.persen_lintas_zona_rawan}%</b></div>
-                <div class="text-[10px] text-slate-500">${p.rekomendasi_kebijakan || 'Rute Evakuasi Utama'}</div>
+                <div class="text-[10px] text-slate-500">${p.rekomendasi_kebijakan || 'Rute Evakuasi Utama (P6)'}</div>
               </div>`;
-            l.bindTooltip(`<b>${p.nama_asal} → ${p.tujuan_tes}</b> (${p.jarak_km} km)`, { sticky: true });
+            l.bindTooltip(`<b>${p.nama_asal} → ${p.tujuan_tes}</b><br>${p.jarak_km} km • <b>${p.waktu_menit} mnt</b> (${st.kelas})`, { sticky: true });
             l.bindPopup(infoHtml);
           }
         });
+        layers.rute = L.featureGroup([ruteCasing, ruteGaris]);
         if (document.getElementById('chkLayerRute')?.checked !== false) {
           layers.rute.addTo(map);
         }
       } catch (e) { console.warn('Gagal muat rute evakuasi:', e); }
 
-      // 4. Zona Kerawanan (non-interaktif di paneZona agar tetap cerah di atas koroplet & hover/klik tembus ke kecamatan)
+      // 4. Zona Kerawanan Banjir (P4: 3 Kelas Manual Sequential Oranye-Merah, non-interaktif agar hover/klik tembus ke kecamatan)
       try {
         const zona = await fetchJsonSafe('/api/layers/zona');
-        layers.zona = L.geoJSON(zona, {
+        const sortedZona = {
+          type: 'FeatureCollection',
+          features: [...(zona.features || [])].sort((a, b) => infoZona(a.properties).order - infoZona(b.properties).order)
+        };
+        layers.zona = L.geoJSON(sortedZona, {
           pane: 'paneZona',
           interactive: false,
-          style: f => ({ color: '#475569', weight: 0.5, fillColor: warnaZona(f.properties), fillOpacity: 0.42 })
+          style: f => {
+            const iz = infoZona(f.properties);
+            return { color: iz.color, weight: 0.65, fillColor: iz.fillColor, fillOpacity: 0.45 };
+          }
         });
         if (document.getElementById('chkLayerZona')?.checked !== false) {
           layers.zona.addTo(map);
@@ -1591,9 +1807,12 @@
       }
       highlightPoligonKecamatan(Object.keys(rekapKec), thn !== 'all' || fokusPeta);
       const boxRekap = document.getElementById('ringkasanWilayahHistoris');
+      const labelPeriode = thn === 'all' ? 'Semua Tahun (2022–2026)' : (mod === 'kumulatif' ? `Tahun 2022 s.d. ${thn}` : `Khusus Tahun ${thn}`);
+      lastBanjirRawFeatures = data.features || [];
+      lastLabelPeriodeBanjir = labelPeriode;
+      bangunLayerProporsional();
       if (boxRekap) {
         const entries = Object.entries(rekapKec).sort((a,b) => b[1] - a[1]);
-        const labelPeriode = thn === 'all' ? 'Semua Tahun (2022–2026)' : (mod === 'kumulatif' ? `Tahun 2022 s.d. ${thn}` : `Khusus Tahun ${thn}`);
         boxRekap.innerHTML = `<div class="font-bold text-rose-800 mb-1.5">${labelPeriode}: ${data.features.length} Titik di ${entries.length} Wilayah</div>` +
           (entries.length ? entries.map(([k, jml]) => `<span class="inline-block bg-rose-50 border border-rose-200 text-rose-900 px-1.5 py-0.5 rounded mr-1 mb-1 font-medium">${k} (${jml})</span>`).join('') : '<span class="text-slate-400">Tidak ada kejadian tercatat pada periode ini.</span>');
       }
@@ -1809,6 +2028,7 @@
       if (layers.sungai && map.hasLayer(layers.sungai) && layers.sungai.bringToFront) layers.sungai.bringToFront();
       if (layers.rute && map.hasLayer(layers.rute) && layers.rute.bringToFront) layers.rute.bringToFront();
       if (layers.titikAwal && map.hasLayer(layers.titikAwal) && layers.titikAwal.bringToFront) layers.titikAwal.bringToFront();
+      if (layers.proporsional && map.hasLayer(layers.proporsional) && layers.proporsional.bringToFront) layers.proporsional.bringToFront();
     }
     function resetView() {
       syncMapSize();
