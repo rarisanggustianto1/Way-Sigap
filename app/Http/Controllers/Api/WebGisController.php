@@ -89,7 +89,10 @@ class WebGisController extends Controller
                 break;
 
             case 'banjir':
-                $qBanjir = DB::table('titik_banjirs')->orderByDesc('tahun_kejadian')->orderByDesc('id');
+                $qBanjir = DB::table('titik_banjirs')
+                    ->whereNotIn('status_verifikasi', ['Ditolak', 'Surut'])
+                    ->orderByDesc('tahun_kejadian')
+                    ->orderByDesc('id');
                 if ($req->filled('periode') && $req->input('periode') !== 'all') {
                     $qBanjir->where('periode', '=', $req->input('periode'));
                 } elseif ($req->filled('tahun') && $req->input('tahun') !== 'all') {
@@ -113,6 +116,7 @@ class WebGisController extends Controller
                             'tinggi_air_cm' => $r->tinggi_air_cm,
                             'keterangan' => $r->keterangan,
                             'status_verifikasi' => $r->status_verifikasi,
+                            'is_laporan_warga' => str_contains((string)$r->keterangan, '[LAPORAN WARGA]'),
                         ]
                     ];
                 }
@@ -191,10 +195,14 @@ class WebGisController extends Controller
                 return response()->json(['message' => 'Layer tidak ditemukan'], 404);
         }
 
+        $headers = in_array($layer, ['kecamatan', 'sungai', 'zona', 'titik-awal', 'rute'], true)
+            ? ['Cache-Control' => 'public, max-age=300']
+            : ['Cache-Control' => 'no-store'];
+
         return response()->json([
             'type' => 'FeatureCollection',
             'features' => $features
-        ]);
+        ], 200, $headers);
     }
 
     // Mesin Rekomendasi Kebijakan Dinamis per Titik Awal / Wilayah (termasuk kapasitas & jumlah pengungsi)
@@ -216,8 +224,9 @@ class WebGisController extends Controller
             }
         }
 
-        // Ambil titik banjir valid Bandar Lampung untuk menghitung paparan banjir di tiap jalur
+        // Ambil titik banjir valid & terverifikasi Bandar Lampung untuk menghitung paparan banjir di tiap jalur
         $validFloods = DB::table('titik_banjirs')
+            ->where('status_verifikasi', 'Terverifikasi')
             ->whereBetween('lat', [-10, 0])
             ->where('lng', '>', 100)
             ->get();
@@ -531,6 +540,7 @@ class WebGisController extends Controller
         $hanyaUtama = filter_var($req->input('hanya_utama', false), FILTER_VALIDATE_BOOLEAN);
 
         $qFlood = DB::table('titik_banjirs')
+            ->where('status_verifikasi', 'Terverifikasi')
             ->whereBetween('lat', [-10, 0])
             ->where('lng', '>', 100)
             ->orderByDesc('tahun_kejadian')
@@ -813,7 +823,203 @@ class WebGisController extends Controller
         return response()->json(['message' => 'Posko TES dihapus']);
     }
 
-    // CRUD TITIK BANJIR
+    // CRUD TITIK BANJIR & ALUR LAPORAN WARGA -> VERIFIKASI ADMIN
+    public function laporBanjirWarga(Request $req)
+    {
+        $lat = (float)$req->input('lat', 0);
+        $lng = (float)$req->input('lng', 0);
+        if ($lat < -10 || $lat > 0 || $lng < 100 || $lng > 110) {
+            return response()->json(['message' => 'Koordinat lokasi laporan tidak valid di wilayah Bandar Lampung.'], 422);
+        }
+
+        $namaLokasi = trim((string)$req->input('nama_lokasi', ''));
+        if ($namaLokasi === '') {
+            return response()->json(['message' => 'Nama lokasi genangan banjir wajib diisi.'], 422);
+        }
+
+        $namaPelapor = trim((string)$req->input('nama_pelapor', 'Warga Setempat')) ?: 'Warga Setempat';
+        $kecamatan = trim((string)$req->input('kecamatan', 'Bandar Lampung')) ?: 'Bandar Lampung';
+        $tinggiAir = max(5, min(500, (int)$req->input('tinggi_air_cm', 50)));
+        $ketAsli = trim((string)$req->input('keterangan', 'Laporan genangan banjir dari masyarakat.'));
+        $periode = $req->input('periode');
+        if (!$periode || !preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $periode)) {
+            $periode = '2026-10';
+        }
+        $tahun = (int)substr($periode, 0, 4);
+        $keteranganTag = "[LAPORAN WARGA] Pelapor: {$namaPelapor} • {$ketAsli}";
+
+        $id = DB::table('titik_banjirs')->insertGetId([
+            'nama_lokasi' => $namaLokasi,
+            'kecamatan' => $kecamatan,
+            'tahun_kejadian' => $tahun,
+            'periode' => $periode,
+            'tinggi_air_cm' => $tinggiAir,
+            'keterangan' => $keteranganTag,
+            'status_verifikasi' => 'Menunggu Verifikasi',
+            'lat' => $lat,
+            'lng' => $lng,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return response()->json([
+            'message' => "Laporan banjir di {$namaLokasi} (Kec. {$kecamatan}) berhasil dikirim! Status: Menunggu Verifikasi Admin BPBD.",
+            'id' => $id,
+            'kecamatan' => $kecamatan,
+            'status_verifikasi' => 'Menunggu Verifikasi',
+        ], 201);
+    }
+
+    public function daftarLaporanBanjir()
+    {
+        $rows = DB::table('titik_banjirs')
+            ->where(function ($q) {
+                $q->where('status_verifikasi', 'Menunggu Verifikasi')
+                  ->orWhere('status_verifikasi', 'Surut')
+                  ->orWhere('keterangan', 'like', '%[LAPORAN WARGA]%');
+            })
+            ->where('status_verifikasi', '!=', 'Ditolak')
+            ->orderByRaw("CASE WHEN status_verifikasi = 'Menunggu Verifikasi' THEN 0 WHEN status_verifikasi = 'Terverifikasi' THEN 1 ELSE 2 END")
+            ->orderByDesc('id')
+            ->get();
+
+        $pendingCount = 0;
+        $verifiedCount = 0;
+        $surutCount = 0;
+        $items = [];
+        foreach ($rows as $r) {
+            if ($r->status_verifikasi === 'Menunggu Verifikasi') {
+                $pendingCount++;
+            } elseif ($r->status_verifikasi === 'Terverifikasi') {
+                $verifiedCount++;
+            } elseif ($r->status_verifikasi === 'Surut') {
+                $surutCount++;
+            }
+            $items[] = [
+                'id' => (int)$r->id,
+                'nama_lokasi' => $r->nama_lokasi,
+                'kecamatan' => $r->kecamatan,
+                'tinggi_air_cm' => (int)($r->tinggi_air_cm ?? 40),
+                'keterangan' => str_replace('[LAPORAN WARGA] ', '', (string)$r->keterangan),
+                'status_verifikasi' => $r->status_verifikasi,
+                'periode' => $r->periode,
+                'lat' => (float)$r->lat,
+                'lng' => (float)$r->lng,
+                'created_at' => (string)$r->created_at,
+            ];
+        }
+
+        return response()->json([
+            'pending_count' => $pendingCount,
+            'verified_count' => $verifiedCount,
+            'surut_count' => $surutCount,
+            'items' => $items,
+        ]);
+    }
+
+    public function verifikasiLaporanBanjir(Request $req, int $id)
+    {
+        $row = DB::table('titik_banjirs')->where('id', $id)->first();
+        if (!$row) {
+            return response()->json(['message' => 'Laporan banjir tidak ditemukan.'], 404);
+        }
+
+        $aksi = strtolower(trim((string)$req->input('aksi', 'verifikasi')));
+
+        // 1. Tolak / Hapus permanen (untuk laporan palsu / bersih data demo)
+        if (in_array($aksi, ['tolak', 'hapus'], true)) {
+            DB::table('titik_banjirs')->where('id', $id)->delete();
+            $msg = $aksi === 'hapus'
+                ? "Riwayat laporan {$row->nama_lokasi} (Kec. {$row->kecamatan}) berhasil dihapus."
+                : "Laporan banjir {$row->nama_lokasi} ditolak dan dihapus.";
+            return response()->json([
+                'message' => $msg,
+                'aksi' => $aksi,
+                'kecamatan' => $row->kecamatan,
+            ]);
+        }
+
+        // 2. Nonaktifkan Area Banjir / Tandai Surut (poligon merah dimatikan, riwayat tetap tersimpan)
+        if (in_array($aksi, ['surut', 'nonaktifkan'], true)) {
+            $ket = (string)$row->keterangan;
+            if (!str_contains($ket, '[LAPORAN WARGA]')) {
+                $ket = '[LAPORAN WARGA] ' . $ket;
+            }
+            DB::table('titik_banjirs')->where('id', $id)->update([
+                'status_verifikasi' => 'Surut',
+                'keterangan' => $ket,
+                'updated_at' => now(),
+            ]);
+
+            // Hitung ulang jumlah titik banjir aktif & tingkat risiko kecamatan (tanpa tarik geom_json!)
+            $kecKey = $this->normalizeKecKey($row->kecamatan);
+            if ($kecKey !== '') {
+                $jmlAktif = DB::table('titik_banjirs')
+                    ->select('kecamatan')
+                    ->where('status_verifikasi', 'Terverifikasi')
+                    ->get()
+                    ->filter(fn($f) => $this->normalizeKecKey($f->kecamatan) === $kecKey)
+                    ->count();
+                $risikoBaru = $jmlAktif >= 4 ? 'Tinggi' : ($jmlAktif >= 2 ? 'Sedang' : 'Rendah');
+                foreach (DB::table('kecamatans')->select('id', 'nama_kecamatan')->get() as $k) {
+                    if ($this->normalizeKecKey($k->nama_kecamatan) === $kecKey) {
+                        DB::table('kecamatans')->where('id', $k->id)->update([
+                            'jml_titik_banjir' => $jmlAktif,
+                            'tingkat_risiko_wilayah' => $risikoBaru,
+                            'updated_at' => now(),
+                        ]);
+                    }
+                }
+            }
+
+            return response()->json([
+                'message' => "Area banjir {$row->nama_lokasi} (Kec. {$row->kecamatan}) DINONAKTIFKAN (Banjir Surut). Poligon tidak lagi berwarna merah.",
+                'aksi' => 'surut',
+                'id' => $id,
+                'kecamatan' => $row->kecamatan,
+                'status_verifikasi' => 'Surut',
+            ]);
+        }
+
+        // 3. Verifikasi / Aktifkan kembali -> status Terverifikasi -> daerah berubah merah di peta
+        $ket = (string)$row->keterangan;
+        if (!str_contains($ket, '[LAPORAN WARGA]')) {
+            $ket = '[LAPORAN WARGA] ' . $ket;
+        }
+        DB::table('titik_banjirs')->where('id', $id)->update([
+            'status_verifikasi' => 'Terverifikasi',
+            'keterangan' => $ket,
+            'updated_at' => now(),
+        ]);
+
+        $kecKey = $this->normalizeKecKey($row->kecamatan);
+        if ($kecKey !== '') {
+            $jmlBaru = DB::table('titik_banjirs')
+                ->select('kecamatan')
+                ->where('status_verifikasi', 'Terverifikasi')
+                ->get()
+                ->filter(fn($f) => $this->normalizeKecKey($f->kecamatan) === $kecKey)
+                ->count();
+            foreach (DB::table('kecamatans')->select('id', 'nama_kecamatan')->get() as $k) {
+                if ($this->normalizeKecKey($k->nama_kecamatan) === $kecKey) {
+                    DB::table('kecamatans')->where('id', $k->id)->update([
+                        'jml_titik_banjir' => $jmlBaru,
+                        'tingkat_risiko_wilayah' => 'Tinggi',
+                        'updated_at' => now(),
+                    ]);
+                }
+            }
+        }
+
+        return response()->json([
+            'message' => "Laporan banjir di {$row->nama_lokasi} (Kec. {$row->kecamatan}) TERVERIFIKASI! Wilayah Kec. {$row->kecamatan} kini berubah MERAH (Siaga Banjir) di peta.",
+            'aksi' => 'verifikasi',
+            'id' => $id,
+            'kecamatan' => $row->kecamatan,
+            'status_verifikasi' => 'Terverifikasi',
+        ]);
+    }
+
     public function storeBanjir(Request $req)
     {
         $tahun = (int)$req->input('tahun_kejadian', 2026);
@@ -1010,7 +1216,9 @@ class WebGisController extends Controller
         }
         ksort($groupedRain);
 
-        $floodRows = DB::table('titik_banjirs')->get();
+        $floodRows = DB::table('titik_banjirs')
+            ->where('status_verifikasi', 'Terverifikasi')
+            ->get();
         $floodByPeriod = [];
         $floodByYear = [];
         foreach ($floodRows as $f) {

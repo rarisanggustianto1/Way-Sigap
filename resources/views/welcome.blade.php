@@ -48,6 +48,17 @@
       background-color: #f1f5f9 !important;
       color: #f26522 !important;
     }
+    .leaflet-control-scale-line {
+      background: rgba(255, 255, 255, 0.94) !important;
+      border: 1.5px solid #0b2545 !important;
+      border-top: none !important;
+      color: #0b2545 !important;
+      font-weight: 800 !important;
+      font-size: 10px !important;
+      padding: 1px 6px !important;
+      border-radius: 0 0 6px 6px !important;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12) !important;
+    }
     .leaflet-popup-content-wrapper {
       border-radius: 10px;
       border-top: 4px solid #0b2545;
@@ -65,8 +76,17 @@
     .leaflet-paneZona-pane,
     .leaflet-paneZona-pane path,
     .leaflet-paneSungai-pane,
-    .leaflet-paneSungai-pane path {
+    .leaflet-paneSungai-pane path,
+    .leaflet-paneAlertBanjir-pane,
+    .leaflet-paneAlertBanjir-pane path {
       pointer-events: none !important;
+    }
+    @keyframes pulsePending {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.75); }
+      50% { transform: scale(1.18); box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); }
+    }
+    .marker-pending-banjir {
+      animation: pulsePending 1.5s infinite ease-in-out;
     }
     /* Saat mode pilih titik aktif (Simulasi Rute / Tambah Titik), klik tembus langsung ke map.on('click') */
     #map.mode-pilih-titik .leaflet-interactive,
@@ -190,6 +210,20 @@
             </a>
           </div>
 
+          <!-- Verifikasi Laporan Banjir Warga (Admin -> Daerah Berubah Merah) -->
+          <div class="pt-2 border-t border-amber-200/70 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold text-rose-800 uppercase tracking-wide">Verifikasi Laporan Warga</span>
+              <div class="flex items-center gap-1">
+                <span id="adminBadgeLaporanPending" class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-bold">0 Pending</span>
+                <button type="button" onclick="muatLaporanWargaAdmin()" class="px-1.5 py-0.5 rounded bg-[#0e3468] hover:bg-[#09203f] text-white text-[10px] font-bold transition" title="Muat ulang laporan warga">↻</button>
+              </div>
+            </div>
+            <div id="adminListLaporanWarga" class="max-h-44 overflow-y-auto scroll-slim space-y-1.5 pr-0.5 text-[11px] text-slate-600">
+              <div class="text-[11px] text-slate-400">Memuat laporan banjir dari masyarakat...</div>
+            </div>
+          </div>
+
           <!-- Monitoring Pengungsi Live & Reset Kapasitas Posko -->
           <div class="pt-2 border-t border-amber-200/70 space-y-1.5">
             <div class="flex items-center justify-between gap-2">
@@ -274,15 +308,16 @@
         </div>
         <div class="p-3.5 space-y-2.5">
           <div id="gridSimulasiWarga" class="grid grid-cols-2 gap-2">
-            <button id="btnSimulasiRute" onclick="setAksi('simulasi')" class="col-span-2 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-[#0e3468] hover:bg-[#09203f] text-white font-semibold text-xs shadow-sm transition">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-              Klik Titik di Peta (Cari Rute)
+            <button id="btnSimulasiRute" onclick="setAksi('simulasi')" class="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg bg-[#0e3468] hover:bg-[#09203f] text-white font-semibold text-xs shadow-sm transition">
+              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+              <span>Cari Rute Peta</span>
             </button>
-            <button id="btnLaporBanjir" onclick="setAksi('lapor_banjir')" class="hidden flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-rose-300 font-semibold text-xs transition">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-              Lapor Banjir
+            <button id="btnLaporBanjir" onclick="setAksi('lapor_banjir')" class="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs shadow-sm transition">
+              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+              <span>Lapor Banjir</span>
             </button>
           </div>
+          <p class="text-[10.5px] text-slate-500 leading-snug">Warga dapat melaporkan genangan langsung di peta (tanpa login). Setelah <b>diverifikasi Admin</b>, wilayah kecamatan terdampak otomatis berubah <b>merah siaga</b> di peta.</p>
           <div id="hasilSimulasi" class="hidden p-2.5 bg-blue-50/70 rounded-lg border border-blue-200 text-xs text-slate-700"></div>
         </div>
       </div>
@@ -423,7 +458,7 @@
           <div class="pt-1 pb-1.5 border-y border-slate-100 space-y-1.5">
             <label class="flex items-center justify-between cursor-pointer">
               <span class="flex items-center"><input type="checkbox" id="chkLayerZona" checked onchange="toggleLayer('zona', this.checked)" class="mr-2.5 accent-[#0e3468] w-3.5 h-3.5">Zona Kerawanan Banjir (P4)</span>
-              <span class="flex gap-0.5" title="Sequential Oranye-Merah: Tinggi, Sedang, Rendah"><i class="w-2.5 h-2.5 rounded-sm bg-[#dc2626]"></i><i class="w-2.5 h-2.5 rounded-sm bg-[#fb923c]"></i><i class="w-2.5 h-2.5 rounded-sm bg-[#fed7aa] border border-amber-400"></i></span>
+              <span class="flex gap-0.5" title="Merah: Zona Bahaya, Kuning: Sedang, Hijau: Zona Aman"><i class="w-2.5 h-2.5 rounded-sm bg-[#ef4444]"></i><i class="w-2.5 h-2.5 rounded-sm bg-[#facc15]"></i><i class="w-2.5 h-2.5 rounded-sm bg-[#22c55e]"></i></span>
             </label>
             <div class="flex items-center gap-2 pl-6">
               <span class="text-[10px] text-slate-400">Opasitas</span>
@@ -520,11 +555,11 @@
               </span>
             </div>
             <div>
-              <span class="font-bold text-slate-600 block mb-0.5">Kerawanan Banjir (P4 • Sequential)</span>
+              <span class="font-bold text-slate-600 block mb-0.5">Zona Kerawanan Banjir (P4)</span>
               <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[9.5px]">
-                <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2 rounded-xs bg-[#dc2626]"></i> Tinggi (0–250m)</span>
-                <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2 rounded-xs bg-[#fb923c]"></i> Sedang (250–500m)</span>
-                <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2 rounded-xs bg-[#fed7aa] border border-amber-400"></i> Rendah (500–1000m)</span>
+                <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2 rounded-xs bg-[#ef4444]"></i> Bahaya (0–250m)</span>
+                <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2 rounded-xs bg-[#facc15]"></i> Sedang (250–500m)</span>
+                <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2 rounded-xs bg-[#22c55e]"></i> Aman (500–1000m)</span>
               </div>
             </div>
             <div>
@@ -542,6 +577,13 @@
             <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block border border-white shadow-xs"></span> Titik Awal (P2)</div>
             <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-600 inline-block border border-white shadow-xs"></span> Titik Banjir (P4)</div>
             <div class="flex items-center gap-1.5"><span class="w-3.5 h-1 bg-cyan-400 border border-cyan-700 inline-block rounded"></span> Sungai (P2)</div>
+            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 border-2 border-amber-800 inline-block"></span> Laporan Pending</div>
+            <div class="flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-xs bg-red-600/60 border border-red-800 inline-block"></span> Kec. Siaga Banjir</div>
+          </div>
+
+          <div class="pt-1.5 border-t border-slate-200 text-[8.8px] leading-tight text-slate-500 space-y-0.5">
+            <div><b class="text-[#0b2545]">Sumber:</b> BIG RBI 1:50.000 &bull; OSM &bull; BPBD (2022–2026) &bull; CHIRPS v3.0 &amp; BMKG</div>
+            <div><b class="text-[#0b2545]">CRS &amp; Periode:</b> WGS 84 (EPSG:4326) &bull; P5 Dinamis <span id="legendaPeriodeAktif">2026-01 s.d. 2026-10</span></div>
           </div>
         </div>
       </details>
@@ -648,10 +690,57 @@
           </select>
         </div>
         <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
-          <button onclick="tutupModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg transition">Batal</button>
-          <button onclick="simpanModal()" class="px-4 py-2 text-xs font-semibold bg-[#0e3468] hover:bg-[#09203f] text-white rounded-lg shadow-sm transition">Simpan ke PostgreSQL</button>
+          <button type="button" onclick="tutupModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg transition">Batal</button>
+          <button type="button" id="btnSimpanModalCRUD" onclick="simpanModal()" class="px-4 py-2 text-xs font-semibold bg-[#0e3468] hover:bg-[#09203f] text-white rounded-lg shadow-sm transition">Simpan ke PostgreSQL</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Modal Publik: Lapor Banjir Warga (Tanpa Login -> Menunggu Verifikasi Admin) -->
+  <div id="modalLaporWarga" class="hidden fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-[1145] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-200">
+      <div class="bg-[#0b2545] text-white px-5 py-3.5 border-b-2 border-rose-500 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-sm">Lapor Kejadian Banjir (Masyarakat)</h3>
+          <p class="text-[11px] text-slate-300">Laporan masuk ke Admin BPBD untuk diverifikasi &rarr; wilayah berubah merah.</p>
+        </div>
+        <button type="button" onclick="tutupModalLaporWarga()" class="text-slate-300 hover:text-white text-lg leading-none">&times;</button>
+      </div>
+      <form id="formLaporWarga" onsubmit="submitLaporanWarga(event)" class="p-5 space-y-3">
+        <input type="hidden" id="lwLat">
+        <input type="hidden" id="lwLng">
+        <input type="hidden" id="lwKecamatan">
+        <div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[10px] font-bold uppercase text-amber-800">Wilayah Terdeteksi Otomatis</div>
+            <div id="lwKecLabel" class="font-extrabold text-[#0b2545] text-sm">Kec. Bandar Lampung</div>
+          </div>
+          <span id="lwKoordLabel" class="text-[10px] font-mono text-slate-500">-5.42, 105.26</span>
+        </div>
+        <div>
+          <label for="lwNamaLokasi" class="text-xs font-semibold text-slate-600">Nama Lokasi / Jalan Genangan</label>
+          <input type="text" id="lwNamaLokasi" required placeholder="Contoh: Jl. Teuku Cik Ditiro / Depan Pasar" class="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg text-sm focus:border-rose-600 outline-none">
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="lwPelapor" class="text-xs font-semibold text-slate-600">Nama Pelapor</label>
+            <input type="text" id="lwPelapor" placeholder="Contoh: Budi / RT 03" class="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg text-sm focus:border-rose-600 outline-none">
+          </div>
+          <div>
+            <label for="lwTinggiAir" class="text-xs font-semibold text-slate-600">Perkiraan Tinggi Air (cm)</label>
+            <input type="number" id="lwTinggiAir" min="5" max="500" value="50" required class="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg text-sm font-bold text-rose-700 focus:border-rose-600 outline-none">
+          </div>
+        </div>
+        <div>
+          <label for="lwKet" class="text-xs font-semibold text-slate-600">Keterangan Kondisi Lapangan</label>
+          <input type="text" id="lwKet" placeholder="Contoh: Air meluap ke jalan, kendaraan roda dua sulit melintas" class="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg text-sm focus:border-rose-600 outline-none">
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="tutupModalLaporWarga()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg transition">Batal</button>
+          <button type="submit" id="btnSubmitLaporWarga" class="px-4 py-2 text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white rounded-lg shadow-sm transition">Kirim Laporan Banjir</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -801,8 +890,28 @@
   <script>
     const map = L.map('map').setView([-5.425, 105.265], 12);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap | WAY-SIGAP - BPBD & Pemkot Bandar Lampung'
+      attribution: '&copy; OpenStreetMap | WAY-SIGAP (SI-01) • BIG RBI • BPBD • CHIRPS v3.0'
     }).addTo(map);
+
+    // Komponen Kartografi Wajib: Skala Grafis Metrik (km/m) & Arah Utara (N / U)
+    L.control.scale({ position: 'bottomright', metric: true, imperial: false, maxWidth: 150 }).addTo(map);
+    const NorthArrowControl = L.Control.extend({
+      options: { position: 'topleft' },
+      onAdd: function () {
+        const div = L.DomUtil.create('div', 'bg-white/95 backdrop-blur-sm border border-slate-300 rounded-xl shadow-md px-2 py-1.5 flex flex-col items-center justify-center select-none pointer-events-none');
+        div.title = 'Arah Utara (North Arrow)';
+        div.innerHTML = `
+          <span class="text-[9px] font-extrabold text-[#0b2545] leading-none tracking-wider">U</span>
+          <svg class="w-5 h-5 text-[#0b2545] my-0.5" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2L16.5 13L12 10.6L7.5 13L12 2Z" fill="#dc2626"/>
+            <path d="M12 22L7.5 13L12 15.4L16.5 13L12 22Z" fill="#0b2545"/>
+          </svg>
+          <span class="text-[7.5px] font-bold text-slate-500 leading-none">UTARA</span>
+        `;
+        return div;
+      }
+    });
+    new NorthArrowControl().addTo(map);
 
     // Pastikan ukuran peta selalu sinkron setiap kali ukuran container berubah (termasuk setelah Tailwind CDN & resize/maximize)
     const mapEl = document.getElementById('map');
@@ -910,10 +1019,11 @@
         btnLogout.classList.toggle('flex', isAdm);
       }
 
+      // Tombol Simulasi Rute & Lapor Banjir selalu aktif bagi Masyarakat (tanpa login)
       const btnLapor = document.getElementById('btnLaporBanjir');
       const btnSim = document.getElementById('btnSimulasiRute');
-      if (btnLapor) btnLapor.classList.toggle('hidden', !isAdm);
-      if (btnSim) btnSim.classList.toggle('col-span-2', !isAdm);
+      if (btnLapor) btnLapor.classList.remove('hidden');
+      if (btnSim) btnSim.classList.remove('col-span-2');
 
       const wrapCH = document.getElementById('wrapCrudCurahHujan');
       const infoCH = document.getElementById('infoReadOnlyCH');
@@ -1068,14 +1178,15 @@
       muatTES();
       muatBanjir();
       if (m === 'admin' && authState.isAdmin) {
+        muatLaporanWargaAdmin();
         muatRingkasanEvakuasiAdmin();
         muatMonitoringBanjirJalur();
       }
     }
 
     function setAksi(a) {
-      if (a && ['tambah_tes', 'tambah_banjir', 'lapor_banjir'].includes(a) && !authState.isAdmin) {
-        bukaModalLoginAdmin('admin_mode', 'Silakan login sebagai Admin untuk menambah atau melaporkan data ke database.');
+      if (a && ['tambah_tes', 'tambah_banjir'].includes(a) && !authState.isAdmin) {
+        bukaModalLoginAdmin('admin_mode', 'Silakan login sebagai Admin untuk menambah Posko TES atau Titik Banjir resmi.');
         return;
       }
       aksi = a;
@@ -1109,22 +1220,22 @@
 
     function infoZona(p) {
       const s = String(p?.kelas_rawan || JSON.stringify(p || {})).toLowerCase();
-      if (s.includes('tinggi') || s.includes('merah')) {
-        return { fillColor: '#dc2626', color: '#991b1b', label: 'Rawan Tinggi (0–250 m)', order: 3 };
+      if (s.includes('tinggi') || s.includes('bahaya') || s.includes('merah')) {
+        return { fillColor: '#ef4444', color: '#b91c1c', label: 'Zona Bahaya (0–250 m)', order: 3 };
       }
       if (s.includes('sedang') || s.includes('kuning')) {
-        return { fillColor: '#fb923c', color: '#c2410c', label: 'Rawan Sedang (250–500 m)', order: 2 };
+        return { fillColor: '#facc15', color: '#ca8a04', label: 'Zona Sedang (250–500 m)', order: 2 };
       }
-      if (s.includes('rendah') || s.includes('hijau')) {
-        return { fillColor: '#fed7aa', color: '#d97706', label: 'Rawan Rendah (500–1000 m)', order: 1 };
+      if (s.includes('rendah') || s.includes('aman') || s.includes('hijau')) {
+        return { fillColor: '#22c55e', color: '#15803d', label: 'Zona Aman (500–1000 m)', order: 1 };
       }
       if (s.includes('0-250') || s.includes('0 - 250')) {
-        return { fillColor: '#dc2626', color: '#991b1b', label: 'Rawan Tinggi (0–250 m)', order: 3 };
+        return { fillColor: '#ef4444', color: '#b91c1c', label: 'Zona Bahaya (0–250 m)', order: 3 };
       }
       if (s.includes('250-500') || s.includes('250 - 500')) {
-        return { fillColor: '#fb923c', color: '#c2410c', label: 'Rawan Sedang (250–500 m)', order: 2 };
+        return { fillColor: '#facc15', color: '#ca8a04', label: 'Zona Sedang (250–500 m)', order: 2 };
       }
-      return { fillColor: '#fed7aa', color: '#d97706', label: 'Rawan Rendah (500–1000 m)', order: 1 };
+      return { fillColor: '#22c55e', color: '#15803d', label: 'Zona Aman (500–1000 m)', order: 1 };
     }
 
     function warnaZona(p) {
@@ -1280,6 +1391,11 @@
         map.createPane('paneBatasKecamatan');
         map.getPane('paneBatasKecamatan').style.zIndex = 402;
       }
+      if (!map.getPane('paneAlertBanjir')) {
+        map.createPane('paneAlertBanjir');
+        map.getPane('paneAlertBanjir').style.zIndex = 408;
+        map.getPane('paneAlertBanjir').style.pointerEvents = 'none';
+      }
       if (!map.getPane('paneZona')) {
         map.createPane('paneZona');
         map.getPane('paneZona').style.zIndex = 410;
@@ -1377,6 +1493,7 @@
           }
         }
         bangunLayerProporsional();
+        bangunLayerDaerahBanjirAktif();
       } catch (e) { console.warn('Gagal muat layer kecamatan:', e); }
 
       // 2. Titik Awal Evakuasi & Dropdown Rekomendasi Kebijakan (Prioritas utama agar filter tidak pernah kosong!)
@@ -1782,49 +1899,104 @@
       muatTrenCurahHujan(true);
     }
 
+    let activeAlertKecamatanSet = new Set();
+
+    function bangunLayerDaerahBanjirAktif() {
+      if (layers.daerahBanjirAktif) {
+        map.removeLayer(layers.daerahBanjirAktif);
+        layers.daerahBanjirAktif = null;
+      }
+      if (!kecamatanFeaturesCache.length || activeAlertKecamatanSet.size === 0) return;
+
+      const normKey = (s) => String(s || '').toUpperCase().replace(/^KEC\.?\s*/i, '').replace(/\s+/g, '').trim();
+      const matched = kecamatanFeaturesCache.filter(f => activeAlertKecamatanSet.has(normKey(f.properties?.nama_kecamatan)));
+      if (!matched.length) return;
+
+      layers.daerahBanjirAktif = L.geoJSON({
+        type: 'FeatureCollection',
+        features: matched
+      }, {
+        pane: 'paneAlertBanjir',
+        interactive: false,
+        style: {
+          color: '#991b1b',
+          weight: 3.2,
+          opacity: 0.98,
+          fillColor: '#ef4444',
+          fillOpacity: 0.56
+        }
+      }).addTo(map);
+    }
+
     async function muatBanjir(fokusPeta = false) {
       if (layers.banjir) map.removeLayer(layers.banjir);
       const thn = document.getElementById('filterTahun')?.value || 'all';
       const mod = document.getElementById('filterModeTahun')?.value || 'kumulatif';
       const data = await (await fetch(`/api/layers/banjir?tahun=${thn}&mode_tahun=${mod}`)).json();
-      document.getElementById('cntBanjir').innerText = data.features.length;
 
+      const allFeatures = data.features || [];
+      const verifiedFeatures = allFeatures.filter(f => (f.properties?.status_verifikasi || 'Terverifikasi') === 'Terverifikasi');
+      const pendingFeatures = allFeatures.filter(f => f.properties?.status_verifikasi === 'Menunggu Verifikasi');
+      document.getElementById('cntBanjir').innerText = verifiedFeatures.length;
+
+      const normKey = (s) => String(s || '').toUpperCase().replace(/^KEC\.?\s*/i, '').replace(/\s+/g, '').trim();
       const rekapKec = {};
       const rekapNorm = {};
-      data.features.forEach(f => {
+      const alertSet = new Set();
+
+      allFeatures.forEach(f => {
         let k = f.properties.kecamatan;
         if (!k || k === '-' || k === 'Bandar Lampung') {
           const [lng, lat] = f.geometry.coordinates;
           k = cariKecamatanDariKoordinat(lng, lat) || 'Wilayah Bandar Lampung';
           f.properties.kecamatan = k;
         }
-        rekapKec[k] = (rekapKec[k] || 0) + 1;
-        const kn = String(k).toUpperCase().replace(/^KEC\.?\s*/i, '').replace(/\s+/g, '').trim();
-        rekapNorm[kn] = (rekapNorm[kn] || 0) + 1;
+        const isPending = f.properties.status_verifikasi === 'Menunggu Verifikasi';
+        if (!isPending) {
+          rekapKec[k] = (rekapKec[k] || 0) + 1;
+          const kn = normKey(k);
+          rekapNorm[kn] = (rekapNorm[kn] || 0) + 1;
+          if (f.properties.is_laporan_warga || String(f.properties.keterangan || '').includes('[LAPORAN WARGA]')) {
+            alertSet.add(kn);
+          }
+        }
       });
+
+      activeAlertKecamatanSet = alertSet;
+      bangunLayerDaerahBanjirAktif();
+
       if (thn === 'all') {
         rekapBanjirLive = rekapNorm;
       }
       highlightPoligonKecamatan(Object.keys(rekapKec), thn !== 'all' || fokusPeta);
       const boxRekap = document.getElementById('ringkasanWilayahHistoris');
       const labelPeriode = thn === 'all' ? 'Semua Tahun (2022–2026)' : (mod === 'kumulatif' ? `Tahun 2022 s.d. ${thn}` : `Khusus Tahun ${thn}`);
-      lastBanjirRawFeatures = data.features || [];
+      lastBanjirRawFeatures = verifiedFeatures;
       lastLabelPeriodeBanjir = labelPeriode;
       bangunLayerProporsional();
       if (boxRekap) {
         const entries = Object.entries(rekapKec).sort((a,b) => b[1] - a[1]);
-        boxRekap.innerHTML = `<div class="font-bold text-rose-800 mb-1.5">${labelPeriode}: ${data.features.length} Titik di ${entries.length} Wilayah</div>` +
+        const pendingInfo = pendingFeatures.length ? ` <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px]">+${pendingFeatures.length} Pending</span>` : '';
+        boxRekap.innerHTML = `<div class="font-bold text-rose-800 mb-1.5">${labelPeriode}: ${verifiedFeatures.length} Titik di ${entries.length} Wilayah${pendingInfo}</div>` +
           (entries.length ? entries.map(([k, jml]) => `<span class="inline-block bg-rose-50 border border-rose-200 text-rose-900 px-1.5 py-0.5 rounded mr-1 mb-1 font-medium">${k} (${jml})</span>`).join('') : '<span class="text-slate-400">Tidak ada kejadian tercatat pada periode ini.</span>');
       }
 
       layers.banjir = L.geoJSON(data, {
         pointToLayer: (f, latlng) => {
           const p = f.properties;
+          const isPending = p.status_verifikasi === 'Menunggu Verifikasi';
+          const isWargaVerif = !isPending && (p.is_laporan_warga || String(p.keterangan || '').includes('[LAPORAN WARGA]'));
+          const htmlIcon = isPending
+            ? '<div class="marker-pending-banjir" style="background:#f59e0b;color:#fff;width:20px;height:20px;border-radius:50%;border:2px solid #78350f;font-weight:900;font-size:11px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.5);">!</div>'
+            : (isWargaVerif
+              ? '<div style="background:#dc2626;color:#fff;width:18px;height:18px;border-radius:50%;border:2.5px solid #ffffff;font-weight:900;font-size:10px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 3px rgba(220,38,38,0.45);">!</div>'
+              : '<div style="background:#e11d48;width:12px;height:12px;border-radius:50%;border:2px solid white;box-shadow:0 1px 5px rgba(0,0,0,0.55);"></div>');
+          const sz = isPending ? 20 : (isWargaVerif ? 18 : 12);
           const icon = L.divIcon({
-            html: '<div style="background:#e11d48;width:12px;height:12px;border-radius:50%;border:2px solid white;box-shadow:0 1px 5px rgba(0,0,0,0.55);"></div>',
-            className: '', iconSize: [12, 12], iconAnchor: [6, 6]
+            html: htmlIcon,
+            className: '', iconSize: [sz, sz], iconAnchor: [sz / 2, sz / 2]
           });
-          const m = L.marker(latlng, { icon, draggable: dragMode && authState.isAdmin, zIndexOffset: 500 });
+          const m = L.marker(latlng, { icon, draggable: dragMode && authState.isAdmin, zIndexOffset: isPending || isWargaVerif ? 650 : 500 });
           m.on('dragend', async e => {
             if (!authState.isAdmin) { muatBanjir(); return; }
             const pos = e.target.getLatLng();
@@ -1842,19 +2014,50 @@
         },
         onEachFeature: (f, l) => {
           const p = f.properties;
-          const delBtn = (mode === 'admin' && authState.isAdmin) ? `<button onclick="hapusItem('banjir', ${p.id})" class="mt-2 w-full py-1 bg-rose-600 text-white rounded text-[11px] font-bold">Hapus Titik</button>` : '';
-          l.bindPopup(`<div class="text-xs"><b class="text-rose-600 text-sm">${p.nama_lokasi}</b> <span class="px-1.5 py-0.5 bg-rose-100 text-rose-800 rounded text-[10px] font-bold">Tahun ${p.tahun_kejadian}</span><br>Kecamatan: ${p.kecamatan}<br>Tinggi Air: <b>${p.tinggi_air_cm ?? 40} cm</b><br>${p.keterangan}${delBtn}</div>`);
+          const isPending = p.status_verifikasi === 'Menunggu Verifikasi';
+          const isWargaVerif = !isPending && (p.is_laporan_warga || String(p.keterangan || '').includes('[LAPORAN WARGA]'));
+          const ketClean = String(p.keterangan || '').replace('[LAPORAN WARGA] ', '');
+          const statusBadge = isPending
+            ? '<span class="px-1.5 py-0.5 bg-amber-100 text-amber-800 rounded text-[10px] font-bold">Menunggu Verifikasi Admin</span>'
+            : (isWargaVerif
+              ? '<span class="px-1.5 py-0.5 bg-red-600 text-white rounded text-[10px] font-bold">Terverifikasi • Daerah Merah</span>'
+              : `<span class="px-1.5 py-0.5 bg-rose-100 text-rose-800 rounded text-[10px] font-bold">Tahun ${p.tahun_kejadian}</span>`);
+
+          let adminActions = '';
+          if (mode === 'admin' && authState.isAdmin) {
+            if (isPending) {
+              adminActions = `
+                <div class="flex gap-1.5 mt-2">
+                  <button onclick="verifikasiLaporanAdmin(${p.id}, 'verifikasi')" class="flex-1 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-[11px] font-bold">✓ Verifikasi (Merah)</button>
+                  <button onclick="verifikasiLaporanAdmin(${p.id}, 'tolak')" class="px-2.5 py-1 bg-slate-600 hover:bg-slate-700 text-white rounded text-[11px] font-bold">Tolak</button>
+                </div>`;
+            } else if (isWargaVerif) {
+              adminActions = `
+                <div class="flex gap-1.5 mt-2">
+                  <button onclick="verifikasiLaporanAdmin(${p.id}, 'surut')" class="flex-1 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded text-[11px] font-bold">Nonaktifkan Merah (Surut)</button>
+                  <button onclick="hapusItem('banjir', ${p.id})" class="px-2 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded text-[11px] font-bold">Hapus</button>
+                </div>`;
+            } else {
+              adminActions = `
+                <div class="flex gap-1.5 mt-2">
+                  <button onclick="verifikasiLaporanAdmin(${p.id}, 'surut')" class="flex-1 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded text-[11px] font-bold">Nonaktifkan (Surut)</button>
+                  <button onclick="hapusItem('banjir', ${p.id})" class="px-2 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded text-[11px] font-bold">Hapus Titik</button>
+                </div>`;
+            }
+          }
+          l.bindPopup(`<div class="text-xs min-w-[200px] space-y-0.5"><div class="flex items-center justify-between gap-1.5 flex-wrap"><b class="${isPending ? 'text-amber-700' : 'text-rose-600'} text-sm">${p.nama_lokasi}</b> ${statusBadge}</div><div>Kecamatan: <b>${p.kecamatan}</b></div><div>Tinggi Air: <b>${p.tinggi_air_cm ?? 40} cm</b></div><div class="text-slate-600">${ketClean}</div>${adminActions}</div>`);
         }
       });
       if (document.getElementById('chkLayerBanjir')?.checked !== false) {
         layers.banjir.addTo(map);
       }
 
-      if (fokusPeta && data.features.length > 0 && layers.banjir.getBounds().isValid()) {
+      if (fokusPeta && verifiedFeatures.length > 0 && layers.banjir.getBounds().isValid()) {
         map.fitBounds(layers.banjir.getBounds(), { padding: [70, 70], maxZoom: 13 });
       }
       if (mode === 'admin' && authState.isAdmin) {
         muatMonitoringBanjirJalur();
+        muatLaporanWargaAdmin();
       }
     }
 
@@ -1875,23 +2078,35 @@
       muatRekomendasi(document.getElementById('selectTitikAwal').value);
     }
 
+    let adminAksiSedangJalan = false;
+
     async function hapusItem(tipe, id) {
       if (!authState.isAdmin) {
         bukaModalLoginAdmin('admin_mode');
         return;
       }
-      const resp = await apiFetch(`/api/${tipe}/${id}`, { method: 'DELETE' });
-      if (!resp.ok) {
-        bukaModalLoginAdmin('admin_mode', 'Sesi Admin dibutuhkan untuk menghapus data.');
-        return;
-      }
-      if (tipe === 'tes') {
-        await muatTES();
-        muatRekomendasi(document.getElementById('selectTitikAwal').value);
-      } else {
-        await muatBanjir();
-        muatTrenCurahHujan();
-        if (mode === 'admin' && authState.isAdmin) muatMonitoringBanjirJalur();
+      if (adminAksiSedangJalan) return;
+      adminAksiSedangJalan = true;
+      map.closePopup();
+      tampilToast(tipe === 'tes' ? 'Menghapus Posko TES...' : 'Menghapus titik banjir...', 'info');
+      try {
+        const resp = await apiFetch(`/api/${tipe}/${id}`, { method: 'DELETE' });
+        if (!resp.ok) {
+          bukaModalLoginAdmin('admin_mode', 'Sesi Admin dibutuhkan untuk menghapus data.');
+          return;
+        }
+        tampilToast(tipe === 'tes' ? 'Posko TES berhasil dihapus.' : 'Titik banjir berhasil dihapus.', 'success');
+        if (tipe === 'tes') {
+          await muatTES();
+          muatRekomendasi(document.getElementById('selectTitikAwal').value);
+        } else {
+          await muatBanjir();
+          muatTrenCurahHujan();
+        }
+      } catch (err) {
+        tampilToast('Gagal menghapus data (koneksi lambat/terputus).', 'error');
+      } finally {
+        adminAksiSedangJalan = false;
       }
     }
 
@@ -1946,6 +2161,20 @@
             <button type="button" onclick="bukaModalEvakuasi({ posko_tes_id: ${terdekat.id}, tujuan_tes: '${String(terdekat.nama).replace(/'/g, "\\'")}', nama_asal: 'Simulasi Titik Peta', jumlah_orang: ${jmlOrg} })" class="mt-2 w-full py-1.5 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px]">✓ Daftar ke Posko Ini</button>`;
         }
         setAksi(null);
+      } else if (aksi === 'lapor_banjir') {
+        const kecDeteksi = cariKecamatanDariKoordinat(lng, lat) || 'Bandar Lampung';
+        document.getElementById('lwLat').value = lat;
+        document.getElementById('lwLng').value = lng;
+        document.getElementById('lwKecamatan').value = kecDeteksi;
+        document.getElementById('lwKecLabel').innerText = 'Kec. ' + kecDeteksi;
+        document.getElementById('lwKoordLabel').innerText = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+        document.getElementById('lwNamaLokasi').value = '';
+        document.getElementById('lwPelapor').value = '';
+        document.getElementById('lwTinggiAir').value = '50';
+        document.getElementById('lwKet').value = '';
+        document.getElementById('modalLaporWarga').classList.remove('hidden');
+        setAksi(null);
+        setTimeout(() => document.getElementById('lwNamaLokasi')?.focus(), 50);
       } else {
         const isTes = aksi === 'tambah_tes';
         document.getElementById('mTipe').value = isTes ? 'tes' : 'banjir';
@@ -1960,6 +2189,147 @@
       }
     });
 
+    function tutupModalLaporWarga() {
+      document.getElementById('modalLaporWarga')?.classList.add('hidden');
+    }
+
+    async function submitLaporanWarga(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btnSubmitLaporWarga');
+      if (btn) { btn.disabled = true; btn.innerText = 'Mengirim...'; }
+      try {
+        const payload = {
+          lat: parseFloat(document.getElementById('lwLat').value),
+          lng: parseFloat(document.getElementById('lwLng').value),
+          kecamatan: document.getElementById('lwKecamatan').value || 'Bandar Lampung',
+          nama_lokasi: document.getElementById('lwNamaLokasi').value.trim(),
+          nama_pelapor: document.getElementById('lwPelapor').value.trim() || 'Warga Setempat',
+          tinggi_air_cm: parseInt(document.getElementById('lwTinggiAir').value || '50', 10),
+          keterangan: document.getElementById('lwKet').value.trim() || 'Laporan genangan banjir dari masyarakat',
+          periode: periodesCH[indexPeriodeCH] || '2026-10',
+        };
+        const resp = await apiFetch('/api/laporan-banjir', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const json = await resp.json();
+        if (!resp.ok) {
+          tampilToast(json.message || 'Gagal mengirim laporan banjir.', 'error');
+          return;
+        }
+        tutupModalLaporWarga();
+        tampilToast(json.message || 'Laporan banjir terkirim! Menunggu verifikasi Admin BPBD.', 'warning');
+        await muatBanjir();
+      } catch (err) {
+        tampilToast('Terjadi kesalahan jaringan saat mengirim laporan banjir.', 'error');
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerText = 'Kirim Laporan Banjir'; }
+      }
+    }
+
+    function fokusKeKoordinat(lat, lng) {
+      syncMapSize();
+      map.setView([lat, lng], 14);
+    }
+
+    async function muatLaporanWargaAdmin() {
+      if (!authState.isAdmin) return;
+      const box = document.getElementById('adminListLaporanWarga');
+      const badge = document.getElementById('adminBadgeLaporanPending');
+      if (!box) return;
+      try {
+        const resp = await apiFetch('/api/admin/laporan-banjir');
+        if (!resp.ok) return;
+        const json = await resp.json();
+        const pending = json.pending_count || 0;
+        const verified = json.verified_count || 0;
+        const surut = json.surut_count || 0;
+        if (badge) {
+          badge.innerText = pending > 0
+            ? `${pending} Pending`
+            : (verified > 0 ? `${verified} Merah Aktif` : (surut > 0 ? `${surut} Surut` : '0 Pending'));
+          badge.className = pending > 0
+            ? 'px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold animate-pulse'
+            : (verified > 0
+              ? 'px-1.5 py-0.5 rounded bg-red-100 text-red-800 border border-red-300 text-[10px] font-bold'
+              : 'px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold');
+        }
+        const items = json.items || [];
+        if (!items.length) {
+          box.innerHTML = '<div class="text-[11px] text-slate-400 bg-slate-50 border border-slate-200 rounded-lg p-2">Belum ada laporan banjir baru dari masyarakat.</div>';
+          return;
+        }
+        box.innerHTML = items.map(it => {
+          const isPending = it.status_verifikasi === 'Menunggu Verifikasi';
+          const isSurut = it.status_verifikasi === 'Surut';
+          const cardCls = isPending
+            ? 'bg-amber-50/80 border-amber-300'
+            : (isSurut ? 'bg-emerald-50/70 border-emerald-300' : 'bg-red-50/85 border-red-300');
+          const titleCls = isPending ? 'text-amber-900' : (isSurut ? 'text-emerald-900' : 'text-red-900');
+          const pillCls = isPending ? 'bg-amber-500 text-white' : (isSurut ? 'bg-emerald-600 text-white' : 'bg-red-600 text-white');
+          const pillTxt = isPending ? 'PENDING' : (isSurut ? 'SURUT (NONAKTIF)' : 'MERAH AKTIF');
+          const actionBtns = isPending
+            ? `<button type="button" onclick="verifikasiLaporanAdmin(${it.id}, 'verifikasi')" class="flex-1 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold transition">✓ Verifikasi (Ubah Merah)</button>
+               <button type="button" onclick="verifikasiLaporanAdmin(${it.id}, 'tolak')" class="px-2 py-1 rounded bg-slate-600 hover:bg-slate-700 text-white text-[10px] font-bold">Tolak</button>`
+            : (isSurut
+              ? `<button type="button" onclick="verifikasiLaporanAdmin(${it.id}, 'verifikasi')" class="flex-1 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold transition">Aktifkan Merah Lagi</button>
+                 <button type="button" onclick="verifikasiLaporanAdmin(${it.id}, 'hapus')" class="px-2 py-1 rounded bg-slate-600 hover:bg-slate-700 text-white text-[10px] font-bold">Hapus</button>`
+              : `<button type="button" onclick="verifikasiLaporanAdmin(${it.id}, 'surut')" class="flex-1 py-1 rounded bg-emerald-700 hover:bg-emerald-800 text-white text-[10px] font-bold transition">Nonaktifkan Area Merah (Surut)</button>
+                 <button type="button" onclick="verifikasiLaporanAdmin(${it.id}, 'hapus')" class="px-2 py-1 rounded bg-slate-600 hover:bg-slate-700 text-white text-[10px] font-bold">Hapus</button>`);
+          return `
+            <div class="p-2 rounded-lg border ${cardCls} space-y-1">
+              <div class="flex items-start justify-between gap-1.5">
+                <div class="min-w-0">
+                  <div class="font-bold text-[11px] ${titleCls} truncate">${it.nama_lokasi}</div>
+                  <div class="text-[10px] text-slate-600">Kec. <b>${it.kecamatan}</b> &bull; Air <b>${it.tinggi_air_cm} cm</b></div>
+                </div>
+                <span class="px-1.5 py-0.5 rounded text-[9px] font-bold shrink-0 ${pillCls}">${pillTxt}</span>
+              </div>
+              <div class="text-[10px] text-slate-600 leading-snug">${it.keterangan}</div>
+              <div class="flex items-center gap-1 pt-0.5">
+                <button type="button" onclick="fokusKeKoordinat(${it.lat}, ${it.lng})" class="px-2 py-1 rounded bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-[10px] font-bold">Lihat</button>
+                ${actionBtns}
+              </div>
+            </div>`;
+        }).join('');
+      } catch (err) {
+        box.innerHTML = '<div class="text-[11px] text-rose-600">Gagal memuat daftar laporan warga.</div>';
+      }
+    }
+
+    async function verifikasiLaporanAdmin(id, aksiVerif = 'verifikasi') {
+      if (!authState.isAdmin) {
+        bukaModalLoginAdmin('admin_mode');
+        return;
+      }
+      if (adminAksiSedangJalan) return;
+      adminAksiSedangJalan = true;
+      map.closePopup();
+      tampilToast(aksiVerif === 'verifikasi' ? 'Memverifikasi laporan banjir...' : (aksiVerif === 'surut' ? 'Menonaktifkan area merah (surut)...' : 'Menghapus laporan...'), 'info');
+      try {
+        const resp = await apiFetch(`/api/admin/laporan-banjir/${id}/verifikasi`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ aksi: aksiVerif }),
+        });
+        const json = await resp.json();
+        if (!resp.ok) {
+          tampilToast(json.message || 'Gagal memproses verifikasi laporan.', 'error');
+          return;
+        }
+        tampilToast(json.message || 'Status laporan banjir diperbarui.', aksiVerif === 'verifikasi' ? 'success' : 'info');
+        await muatBanjir();
+        muatTrenCurahHujan();
+        const selVal = document.getElementById('selectTitikAwal')?.value;
+        if (selVal) muatRekomendasi(selVal, false);
+      } catch (err) {
+        tampilToast('Terjadi kesalahan jaringan saat memverifikasi laporan.', 'error');
+      } finally {
+        adminAksiSedangJalan = false;
+      }
+    }
+
     function tutupModal() { document.getElementById('modalCRUD').classList.add('hidden'); }
 
     async function simpanModal() {
@@ -1968,50 +2338,65 @@
         bukaModalLoginAdmin('admin_mode', 'Login Admin diperlukan untuk menyimpan perubahan data.');
         return;
       }
+      const btn = document.getElementById('btnSimpanModalCRUD');
+      if (btn) {
+        if (btn.disabled) return;
+        btn.disabled = true;
+        btn.innerText = 'Menyimpan...';
+      }
       const tipe = document.getElementById('mTipe').value;
       const lat = parseFloat(document.getElementById('mLat').value);
       const lng = parseFloat(document.getElementById('mLng').value);
       let resp;
-      if (tipe === 'tes') {
-        resp = await apiFetch('/api/tes', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            nama_tes: document.getElementById('mNama').value || 'Posko TES Baru',
-            kapasitas_maks: document.getElementById('mKapMaks').value,
-            terisi_saat_ini: document.getElementById('mTerisi').value,
-            fasilitas: document.getElementById('mKet').value || 'Tenda, Pos Kesehatan, Dapur Umum',
-            status_operasional: document.getElementById('mStatus').value,
-            lat, lng
-          })
-        });
-        if (resp.ok) {
-          await muatTES();
-          muatRekomendasi(document.getElementById('selectTitikAwal').value);
+      try {
+        if (tipe === 'tes') {
+          resp = await apiFetch('/api/tes', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              nama_tes: document.getElementById('mNama').value || 'Posko TES Baru',
+              kapasitas_maks: document.getElementById('mKapMaks').value,
+              terisi_saat_ini: document.getElementById('mTerisi').value,
+              fasilitas: document.getElementById('mKet').value || 'Tenda, Pos Kesehatan, Dapur Umum',
+              status_operasional: document.getElementById('mStatus').value,
+              lat, lng
+            })
+          });
+          if (resp.ok) {
+            await muatTES();
+            muatRekomendasi(document.getElementById('selectTitikAwal').value);
+            tampilToast('Posko TES baru berhasil ditambahkan.', 'success');
+          }
+        } else {
+          const kecDeteksi = cariKecamatanDariKoordinat(lng, lat) || 'Bandar Lampung';
+          const ketInput = (document.getElementById('mKet').value || 'Input Admin WebGIS').trim();
+          resp = await apiFetch('/api/banjir', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              nama_lokasi: document.getElementById('mNama').value || 'Titik Banjir Baru',
+              kecamatan: kecDeteksi,
+              keterangan: `[LAPORAN WARGA] ${ketInput}`,
+              periode: periodesCH[indexPeriodeCH] || '2026-10',
+              lat, lng
+            })
+          });
+          if (resp.ok) {
+            await muatBanjir();
+            muatTrenCurahHujan();
+            tampilToast(`Titik banjir di Kec. ${kecDeteksi} ditambahkan & area ditandai merah. Klik Nonaktifkan (Surut) jika banjir turun.`, 'success');
+          }
         }
-      } else {
-        const kecDeteksi = cariKecamatanDariKoordinat(lng, lat) || 'Bandar Lampung';
-        resp = await apiFetch('/api/banjir', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            nama_lokasi: document.getElementById('mNama').value || 'Titik Banjir Baru',
-            kecamatan: kecDeteksi,
-            keterangan: document.getElementById('mKet').value || 'Input Web GIS',
-            periode: periodesCH[indexPeriodeCH] || '2026-10',
-            lat, lng
-          })
-        });
-        if (resp.ok) {
-          await muatBanjir();
-          muatTrenCurahHujan();
-          if (mode === 'admin' && authState.isAdmin) muatMonitoringBanjirJalur();
+        if (!resp.ok) {
+          tutupModal();
+          bukaModalLoginAdmin('admin_mode', 'Sesi Admin dibutuhkan untuk menyimpan data ke database.');
+          return;
         }
-      }
-      if (!resp.ok) {
         tutupModal();
-        bukaModalLoginAdmin('admin_mode', 'Sesi Admin dibutuhkan untuk menyimpan data ke database.');
-        return;
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerText = 'Simpan ke PostgreSQL';
+        }
       }
-      tutupModal();
     }
 
     function toggleLayer(k, v) {
@@ -2507,6 +2892,10 @@
 
       document.getElementById('labelPeriodeCH').innerText = periodeAktif;
       document.getElementById('badgeJumlahPeriodeCH').innerText = `${periodesCH.length} Periode`;
+      const elLegPer = document.getElementById('legendaPeriodeAktif');
+      if (elLegPer && periodesCH.length > 0) {
+        elLegPer.innerText = `${periodesCH[0]} s.d. ${periodesCH[periodesCH.length - 1]} (Aktif: ${periodeAktif})`;
+      }
       const minMm = data.summary?.min_mm ?? '-';
       const maxMm = data.summary?.max_mm ?? '-';
       const avgMm = data.summary?.avg_mm ?? '-';
@@ -2521,7 +2910,8 @@
         : 'px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[9px] font-extrabold uppercase';
 
       const btnReset = document.getElementById('btnHapusSimulasiCH');
-      if (btnReset) btnReset.classList.toggle('hidden', !isSimulasi);
+      const bolehHapusPeriode = isSimulasi || String(periodeAktif || '') > '2026-10';
+      if (btnReset) btnReset.classList.toggle('hidden', !bolehHapusPeriode);
 
       if (layers.curahHujan) map.removeLayer(layers.curahHujan);
       const opasitas = (parseInt(document.getElementById('sliderOpasitasCH')?.value || '72', 10)) / 100;

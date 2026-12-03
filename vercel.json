@@ -1,12 +1,16 @@
 {
     "version": 2,
     "framework": null,
+    "regions": ["sin1"],
+    "buildCommand": "",
+    "outputDirectory": "public",
     "functions": {
       "api/index.php": { "runtime": "vercel-php@0.7.3" }
     },
     "routes": [
-      { "src": "/build/(.*)", "dest": "/public/build/$1" },
-      { "src": "/(css|js|images|storage|dataset_postgres|favicon.ico|robots.txt)/(.*)", "dest": "/public/$1/$2" },
+      { "src": "/build/(.*)", "dest": "/build/$1" },
+      { "src": "/(css|js|images|dataset_postgres)/(.*)", "dest": "/$1/$2" },
+      { "src": "/(favicon\\.ico|robots\\.txt)", "dest": "/$1" },
       { "src": "/(.*)", "dest": "/api/index.php" }
     ],
     "env": {
@@ -18,8 +22,8 @@
       "APP_ROUTES_CACHE": "/tmp/routes.php",
       "APP_SERVICES_CACHE": "/tmp/services.php",
       "VIEW_COMPILED_PATH": "/tmp/views",
-      "CACHE_STORE": "database",
-      "SESSION_DRIVER": "database",
+      "CACHE_STORE": "array",
+      "SESSION_DRIVER": "cookie",
       "LOG_CHANNEL": "stderr"
     }
   }

@@ -18,14 +18,17 @@ Route::get('/curah-hujan', [WebGisController::class, 'getCurahHujan']);
 Route::get('/curah-hujan/tren', [WebGisController::class, 'getCurahHujanTren']);
 Route::get('/curah-hujan/template-csv', [WebGisController::class, 'downloadTemplateCsvCurahHujan']);
 
-// Endpoint Publik Registrasi Rute Evakuasi Warga (Update Kapasitas Posko TES Real-Time)
+// Endpoint Publik Registrasi Rute Evakuasi Warga & Laporan Banjir Masyarakat
 Route::post('/evakuasi/pilih-rute', [WebGisController::class, 'pilihRuteEvakuasi']);
 Route::get('/evakuasi/ringkasan', [WebGisController::class, 'ringkasanEvakuasi']);
+Route::post('/laporan-banjir', [WebGisController::class, 'laporBanjirWarga']);
 
 // Endpoint CRUD & Modifikasi Data (Wajib Login Role Admin)
 Route::middleware('admin')->group(function () {
     Route::get('/admin/monitoring-banjir-jalur', [WebGisController::class, 'monitoringBanjirJalur']);
     Route::post('/admin/tes/{id}/reset-kapasitas', [WebGisController::class, 'resetKapasitasTes']);
+    Route::get('/admin/laporan-banjir', [WebGisController::class, 'daftarLaporanBanjir']);
+    Route::post('/admin/laporan-banjir/{id}/verifikasi', [WebGisController::class, 'verifikasiLaporanBanjir']);
 
     Route::post('/curah-hujan', [WebGisController::class, 'storeCurahHujan']);
     Route::delete('/curah-hujan/{periode}', [WebGisController::class, 'destroyCurahHujanPeriode']);

@@ -25,14 +25,24 @@ class DatabaseSeeder extends Seeder {
             }
         }
         if (DB::table('jaringan_jalans')->count() === 0) {
+            $now = now();
+            $batch = [];
             foreach ($this->loadGeo('02_jaringan_jalan.geojson') as $f) {
                 $p = $f['properties'];
-                DB::table('jaringan_jalans')->insert([
+                $batch[] = [
                     'nama_jalan' => $p['REMARK'] ?? $p['NAMOBJ'] ?? $p['name'] ?? 'Ruas Jalan',
                     'kelas_jalan' => $p['FCODE'] ?? $p['highway'] ?? 'Jalan Kota',
                     'geom_json' => json_encode($f['geometry']),
-                    'created_at' => now(), 'updated_at' => now()
-                ]);
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
+                if (count($batch) >= 300) {
+                    DB::table('jaringan_jalans')->insert($batch);
+                    $batch = [];
+                }
+            }
+            if (!empty($batch)) {
+                DB::table('jaringan_jalans')->insert($batch);
             }
         }
         if (DB::table('jaringan_sungais')->count() === 0) {

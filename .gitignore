@@ -26,3 +26,9 @@ Homestead.yaml
 Thumbs.db
 temp_*.json
 *.bak
+
+.vercel
+.env*
+
+*.pdf
+Print_Layout_QGIS_SI01/
