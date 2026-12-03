@@ -1502,12 +1502,19 @@
         const sel = document.getElementById('selectTitikAwal');
         sel.innerHTML = '<option value="">-- Pilih Titik Awal Evakuasi --</option>';
         layers.titikAwal = L.geoJSON(awal, {
-          pane: 'paneRute',
-          pointToLayer: (f, latlng) => L.circleMarker(latlng, { radius: 7, fillColor: '#f59e0b', color: '#ffffff', weight: 2.5, fillOpacity: 1 }),
+          pointToLayer: (f, latlng) => {
+            const icon = L.divIcon({
+              html: '<div style="background:#f59e0b;width:15px;height:15px;border-radius:50%;border:2.5px solid #ffffff;box-shadow:0 0 0 1.5px #92400e,0 2px 6px rgba(0,0,0,0.45);cursor:pointer;"></div>',
+              className: '',
+              iconSize: [15, 15],
+              iconAnchor: [7.5, 7.5]
+            });
+            return L.marker(latlng, { icon, zIndexOffset: 580 });
+          },
           onEachFeature: (f, l) => {
             const p = f.properties;
-            l.bindTooltip(`Titik Awal: ${p.nama_titik}`, { sticky: true });
-            l.bindPopup(`<b>Titik Awal: ${p.nama_titik}</b><br><span class="text-[11px] text-slate-600">Klik untuk melihat 3 alternatif Posko TES di sidebar.</span>`);
+            l.bindTooltip(`<b>Titik Awal #${p.id}:</b> ${p.nama_titik}`, { sticky: true });
+            l.bindPopup(`<b>Titik Awal #${p.id}: ${p.nama_titik}</b><br><span class="text-[11px] text-slate-600">3 alternatif rekomendasi Posko TES telah dimuat di sidebar.</span>`);
             l.on('click', () => { sel.value = p.id; muatRekomendasi(p.id, true); });
             const opt = document.createElement('option');
             opt.value = p.id;
