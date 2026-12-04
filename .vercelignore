@@ -14,11 +14,6 @@ storage/app/dataset_postgres
 storage/app/public/dataset_postgres
 dataset_curah_hujan
 dataset_historis_banjir
-<<<<<<< HEAD
-Panduan_Penggunaan_dan_Uji_Coba_WAY_SIGAP.pdf
-Panduan_Presentasi_dan_Skenario_Demo_WAY_SIGAP_SI01.pdf
-=======
 *.pdf
 Print_Layout_QGIS_SI01
->>>>>>> 453ff0fa34bd11405966eec10942b630b519ee2e
 *.log

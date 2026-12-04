@@ -29,9 +29,6 @@ temp_*.json
 
 .vercel
 .env*
-<<<<<<< HEAD
-=======
 
 *.pdf
 Print_Layout_QGIS_SI01/
->>>>>>> 453ff0fa34bd11405966eec10942b630b519ee2e
