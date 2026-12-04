@@ -1,8 +1,8 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\WebGisController;
+use Illuminate\Support\Facades\Route;
 
 // Endpoint Autentikasi Admin
 Route::post('/auth/login', [AuthController::class, 'login']);
@@ -23,7 +23,6 @@ Route::post('/evakuasi/pilih-rute', [WebGisController::class, 'pilihRuteEvakuasi
 Route::get('/evakuasi/ringkasan', [WebGisController::class, 'ringkasanEvakuasi']);
 Route::post('/laporan-banjir', [WebGisController::class, 'laporBanjirWarga']);
 Route::get('/laporan-banjir/lacak/{kode}', [WebGisController::class, 'lacakLaporanBanjir']);
-Route::post('/laporan-banjir/{id}/konfirmasi', [WebGisController::class, 'konfirmasiLaporanBanjir']);
 Route::get('/early-warning', [WebGisController::class, 'earlyWarning']);
 Route::get('/executive-summary', [WebGisController::class, 'executiveSummary']);
 
@@ -33,6 +32,7 @@ Route::middleware('admin')->group(function () {
     Route::post('/admin/tes/{id}/reset-kapasitas', [WebGisController::class, 'resetKapasitasTes']);
     Route::get('/admin/laporan-banjir', [WebGisController::class, 'daftarLaporanBanjir']);
     Route::post('/admin/laporan-banjir/{id}/verifikasi', [WebGisController::class, 'verifikasiLaporanBanjir']);
+    Route::post('/laporan-banjir/{id}/konfirmasi', [WebGisController::class, 'konfirmasiLaporanBanjir']);
 
     Route::post('/curah-hujan', [WebGisController::class, 'storeCurahHujan']);
     Route::delete('/curah-hujan/{periode}', [WebGisController::class, 'destroyCurahHujanPeriode']);

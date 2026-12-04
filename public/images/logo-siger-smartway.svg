@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bgNavy" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0f2d56"/>
+      <stop offset="100%" stop-color="#07162b"/>
+    </linearGradient>
+    <linearGradient id="sigerGold" x1="12" y1="14" x2="52" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="50%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+    <linearGradient id="wayEmerald" x1="14" y1="44" x2="50" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+  </defs>
+  <!-- Shield / Rounded Emblem -->
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#bgNavy)" stroke="#f59e0b" stroke-opacity="0.65" stroke-width="2"/>
+  <!-- Subtle Tapis diamond accent dots -->
+  <path d="M12 10L14 12L12 14L10 12Z" fill="#fbbf24" fill-opacity="0.45"/>
+  <path d="M52 10L54 12L52 14L50 12Z" fill="#fbbf24" fill-opacity="0.45"/>
+  <!-- Siger Lampung Crown (Symmetrical 7-peak iconic silhouette) -->
+  <path d="M8 37C10.5 31 12.5 23 15 20C16.8 25 18 27.5 19.5 27.5C21 23 22.5 17 24.5 15C26 21 27.2 24.5 28.8 24.5C30 19.5 31 13.5 32 10.5C33 13.5 34 19.5 35.2 24.5C36.8 24.5 38 21 39.5 15C41.5 17 43 23 44.5 27.5C46 27.5 47.2 25 49 20C51.5 23 53.5 31 56 37L51.5 40.5H12.5L8 37Z" fill="url(#sigerGold)" stroke="#fef3c7" stroke-width="0.9" stroke-linejoin="round"/>
+  <!-- Siger Crown Band Detail -->
+  <path d="M13.5 37.5H50.5" stroke="#78350f" stroke-width="1.4" stroke-linecap="round" stroke-opacity="0.6"/>
+  <circle cx="32" cy="31.5" r="2.2" fill="#0b2545" stroke="#fef3c7" stroke-width="0.9"/>
+  <circle cx="24" cy="33" r="1.4" fill="#0b2545" stroke="#fef3c7" stroke-width="0.7"/>
+  <circle cx="40" cy="33" r="1.4" fill="#0b2545" stroke="#fef3c7" stroke-width="0.7"/>
+  <!-- Smart-Way Route Wave Accent -->
+  <path d="M13 46.5C19 43.2 25 49.5 32 46.5C39 43.5 45 49.5 51 46.5" stroke="url(#wayEmerald)" stroke-width="3" stroke-linecap="round"/>
+  <path d="M19 52.2C24 50.2 28.5 53.8 32 52.2C35.5 50.6 40 53.8 45 52.2" stroke="#fbbf24" stroke-opacity="0.8" stroke-width="1.8" stroke-linecap="round"/>
+</svg>
