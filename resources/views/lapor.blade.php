@@ -89,7 +89,7 @@
         </div>
         <div class="rounded-lg border border-red-200 bg-red-50/70 p-2 text-center">
           <div id="statMerahAktif" class="text-base font-black text-red-700">0</div>
-          <div class="text-[9.5px] font-bold text-red-800">Terverifikasi Merah</div>
+          <div class="text-[9.5px] font-bold text-red-800">Warga Terverifikasi</div>
         </div>
         <div class="rounded-lg border border-slate-200 bg-slate-50 p-2 text-center">
           <div id="statTotalTitik" class="text-base font-black text-[#0b2545]">0</div>
@@ -754,19 +754,24 @@
       all.forEach(f => {
         const p = f.properties || {};
         const isPending = p.status_verifikasi === 'Menunggu Verifikasi';
+        const isVerified = p.status_verifikasi === 'Terverifikasi';
         const isWarga = isPending || p.is_laporan_warga || String(p.keterangan || '').includes('[LAPORAN WARGA]');
-        if (isPending) {
-          pendingCount++;
-          laporanFeatures.push(f);
-        } else if (isWarga) {
-          merahAktifCount++;
-          laporanFeatures.push(f);
+
+        if (isVerified) {
           let kNama = p.kecamatan;
           if (!kNama || kNama === '-' || normKey(kNama) === 'BANDARLAMPUNG') {
             const c = f.geometry?.coordinates;
             if (c && c.length >= 2) kNama = cariKecamatanDariKoordinat(c[0], c[1]) || kNama;
           }
           if (kNama) alertSet.add(normKey(kNama));
+        }
+
+        if (isPending) {
+          pendingCount++;
+          laporanFeatures.push(f);
+        } else if (isWarga) {
+          merahAktifCount++;
+          laporanFeatures.push(f);
         } else {
           historisFeatures.push(f);
         }
